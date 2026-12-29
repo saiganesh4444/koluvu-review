@@ -1,7 +1,10 @@
 const base = new URL(device && sharedEnabled ? "device/" : "./",self.registration.scope);
 const prefix = base.pathname.slice(0, -1);
 let runtime, serial = Promise.resolve();
-if (!device || !sharedEnabled) self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+if (!device || !sharedEnabled) {
+  self.addEventListener('install', () => self.skipWaiting());
+  self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+}
 async function init() {
   const call = await instantiateSite(new URL(BINARY,self.registration.scope), base.href.slice(0, -1));
   const boards = call(0, device ? await record('workspace') : undefined);
