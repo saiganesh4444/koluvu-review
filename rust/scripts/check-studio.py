@@ -78,13 +78,13 @@ with sync_playwright() as pw:
     p.reload(wait_until='domcontentloaded')
     visible('Student editorial portfolio')
     print('PASS sell, filter, search, sort, book, persist and reopen')
-    p.evaluate("""localStorage.setItem('koluvu_web_state_v2', JSON.stringify({marketOrders:[{id:'legacy-demo',title:'Old booking',priceInr:1234,status:'Demo'}]}))""")
+    p.evaluate("""localStorage.setItem('koluvu_review_web_state_v2', JSON.stringify({marketOrders:[{id:'legacy-demo',title:'Old booking',priceInr:1234,status:'Demo'}]}))""")
     p.reload(wait_until='domcontentloaded')
     click('Copy my Classic')
     click('Copy my Classic')
     tab('Buy & Sell')
     assert root.get_by_text('Old booking',exact=True).count()==1
-    assert p.evaluate("JSON.parse(localStorage.getItem('koluvu_web_state_v2')).marketOrders.length")==1
+    assert p.evaluate("JSON.parse(localStorage.getItem('koluvu_review_web_state_v2')).marketOrders.length")==1
     assert root.get_by_role('button',name='Student editorial portfolio').count()==1
     print('PASS Classic import without duplicates')
     for width in [320,390,768,1366]:

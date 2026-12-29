@@ -21,7 +21,7 @@ const assessment=[
   'Support, disputes and refund handling'
 ];
 const options=['Pending','Accept proposal','Request changes'];
-const notesKey='koluvu.owner.notes.v1';
+const notesKey='koluvu.review.owner.notes.v1';
 function previousNotes(){
  try{return JSON.parse(localStorage.getItem(notesKey))||{};}catch{return {};}
 }

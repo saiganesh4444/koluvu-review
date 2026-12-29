@@ -48,7 +48,7 @@ const start = await source('start.html');
 await writeFile(join(out,'index.html'),start);
 await writeFile(join(out,'404.html'),start);
 // Serve a successful initial document for direct links before the service worker takes control.
-for(const page of ['students','hire']){
+for(const page of ['students','hire','live','signup','signin','dashboard/twinny','dashboard/scout']){
   await mkdir(join(out,page),{recursive:true});
   await writeFile(join(out,page,'index.html'),start);
 }

@@ -158,7 +158,7 @@ self.addEventListener('fetch', event => {
   if(!device && path.startsWith('/device/')) return;
   if (/^\/(assets\/|classic\/|sw\.js$|rust-[a-f0-9]+\.wasm$|start\.js$)/.test(path)) return;
   if (path === '/index.html') path = '/';
-  if (/^\/(?:students|hire)\/(?:index\.html)?$/.test(path)) path = '/' + path.split('/')[1];
+  path = path.replace(/^(\/(?:students|hire|live|signup|signin|dashboard\/twinny|dashboard\/scout))\/(?:index\.html)?$/, '$1');
   const result = serial.then(() => handle(req,path)).catch(error => {
     runtime = null;
     loadedUntil = 0;

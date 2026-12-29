@@ -1,6 +1,10 @@
 # Koluvu review
 
-Independent source for reviewing Twinny, Scout and Student Studio. This repository contains a local browser demo, the native Rust application and the marketplace service code. It has no deployment workflow. The review build uses sample data and simulated payments.
+[Open the browser demo](https://saiganesh4444.github.io/koluvu-review/) · [Twinny](https://saiganesh4444.github.io/koluvu-review/dashboard/twinny/) · [Scout](https://saiganesh4444.github.io/koluvu-review/dashboard/scout/) · [Guided Student Studio order](https://saiganesh4444.github.io/koluvu-review/assets/Student-Studio-Review.html)
+
+This public review runs in your browser. Use fictional profiles and a disposable password. To test Scout introductions, create a candidate and an employer in the same browser profile, then sign out to switch between them. The guided Studio order has a separate buyer and seller switch. All payments are simulated.
+
+This repository contains the browser demo, the native Rust application and the marketplace service code. The manual **Publish Koluvu review** workflow builds and tests the main branch, then publishes only the browser files to GitHub Pages.
 
 | Area | What to try |
 | --- | --- |

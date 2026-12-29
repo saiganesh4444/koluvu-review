@@ -34,9 +34,9 @@ if (twin && teach) {
   $('#manual input').value = teach.slice(0, 300);
   $('#manual textarea').focus();
 }
-const saved = sessionStorage.getItem('tw-notice');
+const saved = sessionStorage.getItem('tw-review-notice');
 if (saved) {
-  sessionStorage.removeItem('tw-notice');
+  sessionStorage.removeItem('tw-review-notice');
   const msg = document.createElement('div');
   msg.setAttribute('role', 'status');
   msg.className = 'tw-message';
@@ -65,7 +65,7 @@ async function submit(button, url, body, notice, go) {
       review();
       return;
     }
-    sessionStorage.setItem('tw-notice', notice);
+    sessionStorage.setItem('tw-review-notice', notice);
     const dest = typeof go === 'function' ? go(result) : go;
     history.replaceState(null, '', location.pathname + '#' + dest);
     location.reload();

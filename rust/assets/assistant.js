@@ -33,7 +33,7 @@ themeIcon();
 theme.onclick = () => {
   doc.dataset.theme = doc.dataset.theme === 'dark' ? 'light' : 'dark';
   try {
-    localStorage.setItem('koluvu.theme', doc.dataset.theme);
+    localStorage.setItem('koluvu.review.theme', doc.dataset.theme);
   } catch {}
   themeIcon();
 };

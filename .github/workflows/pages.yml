@@ -1,0 +1,53 @@
+name: Publish Koluvu review
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: koluvu-review-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - name: Verify the browser-only distribution
+        run: |
+          test -s dist/index.html
+          test -s dist/404.html
+          test -s dist/classic/index.html
+          test -s dist/assets/Student-Studio-Review.html
+          test -s dist/sw.js
+          grep -Fq 'mount(true, false)' dist/sw.js
+          test -z "$(find dist -type f \( -name '.env*' -o -name '*.sqlite*' -o -name '*.db' -o -name '*.pem' \) -print)"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the review to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

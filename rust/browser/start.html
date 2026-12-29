@@ -30,7 +30,7 @@
       await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
     const response = await fetch(root+'healthz');
     if (!response.ok || await response.text() !== 'ok') throw Error();
-    if (/\/(?:students|hire)\/(?:index\.html)?$/.test(location.pathname))
+    if (/\/(?:students|hire|live|signup|signin|dashboard\/twinny|dashboard\/scout)\/(?:index\.html)?$/.test(location.pathname))
       history.replaceState(null,'', location.pathname.replace(/\/(?:index\.html)?$/,'')+location.search+location.hash);
     location.reload();
   } catch {

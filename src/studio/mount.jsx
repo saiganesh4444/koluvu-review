@@ -43,7 +43,7 @@ function classic() {
   try {
     const data = {};
     for(const version of [2,3]) {
-      const source = JSON.parse(localStorage.getItem('koluvu_web_state_v'+version) || '{}');
+      const source = JSON.parse(localStorage.getItem('koluvu_review_web_state_v'+version) || '{}');
       for(const key of Object.keys(starter)) {
         if (Array.isArray(source?.[key])) data[key] = source[key].filter(record=>record?.id);
       }

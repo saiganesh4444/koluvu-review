@@ -12,7 +12,7 @@ import {
 } from './seedData.js';
 import { initComputeEngine, formatCurrencyRange, THEME_TEMPLATES } from './engine.js';
 
-const STORAGE_KEY = 'koluvu_web_state_v3';
+const STORAGE_KEY = 'koluvu_review_web_state_v3';
 const VALID_TEMPLATES = new Set(THEME_TEMPLATES.map((t) => t.id));
 
 function parseLocation() {

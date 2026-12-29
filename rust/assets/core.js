@@ -53,7 +53,7 @@ export async function state() {
         entries = w.progress || {};
         if (!account)
           try {
-            entries = JSON.parse(localStorage.getItem('koluvu.guest') || '{}');
+            entries = JSON.parse(localStorage.getItem('koluvu.review.guest') || '{}');
           } catch {}
         return w;
       })
@@ -74,7 +74,7 @@ export function save(k, value) {
   entry.value = value;
   if (!account) {
     try {
-      localStorage.setItem('koluvu.guest', JSON.stringify(entries));
+      localStorage.setItem('koluvu.review.guest', JSON.stringify(entries));
     } catch {
       note('Browser storage unavailable. Changes are temporary.');
     }
