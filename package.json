@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node src/studio/build.mjs && vite build --outDir dist/classic && node rust/browser/build.mjs && node marketplace/build-offline.mjs dist/assets/Student-Studio-Review.html",
+    "build": "node src/studio/build.mjs && node rust/browser/build.mjs && node marketplace/build-offline.mjs dist/assets/Student-Studio-Review.html",
     "owner-demo": "node marketplace/build-offline.mjs",
     "preview": "vite preview --base /koluvu-review/ --host 127.0.0.1 --port 4173 --strictPort",
     "test": "node --test src/lib/domain.test.js marketplace/market.test.mjs"

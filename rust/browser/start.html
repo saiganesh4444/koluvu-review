@@ -17,7 +17,6 @@
 <progress aria-label="Opening Koluvu"></progress>
 <p id="message" role="status">Opening Twinny and Scout…</p>
 <small>Use sample details. This workspace stays in your browser.</small>
-<a href="/koluvu-review/classic/">Open the classic site</a>
 <noscript>Enable JavaScript to open the Rust workspace.</noscript>
 </main>
 <script>
@@ -36,7 +35,7 @@
     location.reload();
   } catch {
     document.querySelector('progress').hidden = true;
-    document.getElementById('message').textContent = 'Couldn’t start the workspace. Allow site storage and service workers, then reload. You can also use the classic site.';
+    document.getElementById('message').textContent = 'Couldn’t start the workspace. Allow site storage and service workers, then reload.';
   }
 })();
 </script>

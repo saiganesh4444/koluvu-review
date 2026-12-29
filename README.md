@@ -11,7 +11,6 @@ This repository contains the browser demo, the native Rust application and the m
 | Twinny | Import a sample résumé, approve a project story, set privacy preferences and preview recruiter answers. |
 | Scout | Describe a role, screen profiles that opted in, review evidence and request an introduction. |
 | Student Studio | Browse portfolios and B.Tech projects, publish a brief, exchange quotes and try milestone payments as both buyer and seller. |
-| Classic | Explore the earlier React interface, including the résumé editor, job tracker and original Studio. |
 
 ## Run the browser demo
 

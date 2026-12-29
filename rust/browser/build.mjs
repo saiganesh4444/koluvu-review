@@ -64,7 +64,7 @@ if (Array.isArray(rawManifest.icons)) {
 await writeFile(join(out, 'manifest.webmanifest'), JSON.stringify(rawManifest, null, 2));
 const origin = 'https://saiganesh4444.github.io' + prefix;
 await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
-const routes = ['/', '/live', '/jobs', '/twinny', '/students', '/hire', '/creators', '/ats-resume-checker', '/jobs-matching-my-resume', '/resume-job-description-matcher', '/about', '/contact', '/privacy', '/terms', '/classic/'];
+const routes = ['/', '/live', '/jobs', '/twinny', '/students', '/hire', '/creators', '/ats-resume-checker', '/jobs-matching-my-resume', '/resume-job-description-matcher', '/about', '/contact', '/privacy', '/terms'];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${routes.map(r => `  <url><loc>${origin}${r}</loc></url>`).join('\n')}\n</urlset>\n`;
 await writeFile(join(out, 'sitemap.xml'), sitemap);
 // The review has one browser-local workspace. Keep shared adapters dormant.

@@ -64,7 +64,6 @@ function formatPage(html,path,hasDeviceData,signedIn) {
     .replace(/<a [^>]*href="mailto:[^"]*@koluvu\.ai"[^>]*>[^<]+<\/a>/gi,'<a href="https://github.com/saiganesh4444/koluvu-review">Project on GitHub</a>')
     .replace(/(\b(?:href|src|action|formaction|poster|data-full|xlink:href)=["'])(?:\/|&#x2f;)(?!(?:\/|&#x2f;))/gi, '$1'+prefix+'/')
     .replace('data-shared-home href="'+prefix+'/"','href="'+new URL(self.registration.scope).pathname+'"')
-    .replace('href="'+prefix+'/classic/"','href="'+new URL(self.registration.scope).pathname+'classic/"')
     .replace(/(url\(["']?)\/assets\//g, '$1'+prefix+'/assets/');
 }
 
@@ -159,7 +158,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return;
   let path = url.pathname.slice(prefix.length);
   if(!device && path.startsWith('/device/')) return;
-  if (/^\/(assets\/|classic\/|sw\.js$|rust-[a-f0-9]+\.wasm$|start\.js$)/.test(path)) return;
+  if (/^\/(assets\/|sw\.js$|rust-[a-f0-9]+\.wasm$|start\.js$)/.test(path)) return;
   if (path === '/index.html') path = '/';
   path = path.replace(/^(\/(?:students|hire|live|signup|signin|dashboard\/twinny|dashboard\/scout))\/(?:index\.html)?$/, '$1');
   const result = serial.then(() => handle(req,path)).catch(error => {
@@ -169,7 +168,7 @@ self.addEventListener('fetch', event => {
     const msg = device ? 'Check browser storage permissions and try again.' : 'Could not reach the shared workspace. Check your connection, then try again.';
     if (path.startsWith('/api/')) return Response.json({error:msg},{status:503});
     return new Response('<!doctype html><meta charset="utf-8"><title>Koluvu</title><p>' + msg +
-      '</p><a href="'+base.href+'">Retry</a> · <a href="'+base.href+'classic/">Open Classic</a>',
+      '</p><a href="'+base.href+'">Retry</a>',
       {status:503,headers:{'Content-Type':'text/html;charset=utf-8'}});
   });
   serial = result.then(() => {});
