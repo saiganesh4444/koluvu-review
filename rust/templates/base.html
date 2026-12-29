@@ -26,11 +26,13 @@
 <link rel="preload" href="/assets/fonts/Manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="/assets/base.css">
+{% if body_class != 'page-home' %}
 <link rel="stylesheet" href="/assets/pages.css">
 <link rel="stylesheet" href="/assets/pages2.css">
 <link rel="stylesheet" href="/assets/dash.css">
-<link rel="stylesheet" href="/assets/koluvu.css">
 <link rel="stylesheet" href="/assets/twin.css">
+{% endif %}
+<link rel="stylesheet" href="/assets/koluvu.css">
 <script src="/assets/theme.js"></script>
 {% if jsonld %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endif %}
 </head>

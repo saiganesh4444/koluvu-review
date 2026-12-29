@@ -10,32 +10,104 @@ pub fn covers(text: &str, skill: &str) -> bool {
         .any(|s| found(text, s) && !crate::identity::denied(text, s))
 }
 pub fn alternatives(names: &mut Vec<String>, text: &str) {
-    let mut choices = Vec::new();
-    for line in text.to_lowercase().split(['\n', ';', '.']) {
-        if !line.contains(" or ") {
+    // Merge 2-way and multi-way choices such as "Java or Kotlin" or "AWS, GCP, or Azure".
+    let mut groups: Vec<Vec<String>> = Vec::new();
+    for line in text.to_lowercase().split(['\n', ';']) {
+        if !line.contains(" or ") && !line.contains(" / ") {
             continue;
         }
-        for (offset, _) in line.match_indices(" or ") {
-            let left = &line[..offset];
-            let right = &line[offset + 4..];
-            let a = names
-                .iter()
-                .find(|s| left.trim().ends_with(&s.to_lowercase()));
-            let b = names
-                .iter()
-                .find(|s| right.trim().starts_with(&s.to_lowercase()));
-            if let (Some(x), Some(y)) = (a, b) {
-                if x != y {
-                    choices.push((x.clone(), y.clone()))
+        for seg in line.split(". ") {
+            if !seg.contains(" or ") && !seg.contains(" / ") {
+                continue;
+            }
+            let mut hits: Vec<(usize, usize, String)> = Vec::new();
+            for name in names.iter() {
+                let needle = name.to_lowercase();
+                if needle.is_empty() || needle.contains(" or ") {
+                    continue;
                 }
+                let mut from = 0;
+                while let Some(rest) = seg.get(from..) {
+                    let Some(rel) = rest.find(&needle) else {
+                        break;
+                    };
+                    let pos = from + rel;
+                    let end = pos + needle.len();
+                    let ok_l = pos == 0 || !seg.as_bytes()[pos - 1].is_ascii_alphanumeric();
+                    let ok_r = end == seg.len() || !seg.as_bytes()[end].is_ascii_alphanumeric();
+                    if ok_l && ok_r {
+                        hits.push((pos, end, name.clone()));
+                    }
+                    from = end;
+                }
+            }
+            hits.sort_by_key(|h| (h.0, std::cmp::Reverse(h.1)));
+            // Drop overlapping hits (e.g. "Node" inside "Node.js" or "API" inside "REST API").
+            let mut non_overlapping: Vec<(usize, usize, String)> = Vec::with_capacity(hits.len());
+            for hit in hits {
+                if let Some(prev) = non_overlapping.last() {
+                    if hit.0 < prev.1 {
+                        continue;
+                    }
+                }
+                non_overlapping.push(hit);
+            }
+            if non_overlapping.len() < 2 {
+                continue;
+            }
+            let mut cur_group: Vec<String> = vec![non_overlapping[0].2.clone()];
+            let mut group_has_or = false;
+            for w in non_overlapping.windows(2) {
+                let Some(gap) = seg.get(w[0].1..w[1].0).map(str::trim) else {
+                    if group_has_or && cur_group.len() >= 2 {
+                        groups.push(std::mem::take(&mut cur_group));
+                    } else {
+                        cur_group.clear();
+                    }
+                    group_has_or = false;
+                    cur_group.push(w[1].2.clone());
+                    continue;
+                };
+                let is_sep = (gap == "," && !group_has_or) || gap == "or" || gap == ", or" || gap == "/";
+                if is_sep {
+                    if gap.contains("or") || gap == "/" {
+                        group_has_or = true;
+                    }
+                    if !cur_group.contains(&w[1].2) {
+                        cur_group.push(w[1].2.clone());
+                    }
+                } else {
+                    if group_has_or && cur_group.len() >= 2 {
+                        groups.push(std::mem::take(&mut cur_group));
+                    } else {
+                        cur_group.clear();
+                    }
+                    group_has_or = false;
+                    cur_group.push(w[1].2.clone());
+                }
+            }
+            if group_has_or && cur_group.len() >= 2 {
+                groups.push(cur_group);
             }
         }
     }
-    for (a, b) in choices {
-        if let Some(i) = names.iter().position(|s| s.split(" or ").any(|n| n == a)) {
-            if names.contains(&b) {
-                names[i].push_str(&format!(" or {b}"));
-                names.retain(|s| s != &b)
+    for group in groups {
+        let Some(first_pos) = group
+            .iter()
+            .find_map(|member| names.iter().position(|n| n == member))
+        else {
+            continue;
+        };
+        let mut combined: Vec<String> = Vec::new();
+        for m in &group {
+            if names.iter().any(|n| n == m) && !combined.contains(m) {
+                combined.push(m.clone());
+            }
+        }
+        if combined.len() >= 2 {
+            names[first_pos] = combined.join(" or ");
+            for m in &combined[1..] {
+                names.retain(|n| n != m);
             }
         }
     }
@@ -507,7 +579,7 @@ pub fn score(u: &User, row: &mut Value) {
         score = 0
     }
     let proof = evidence.first().map(|v| v["quote"].clone());
-    row["fit"] = json!({"score":score,"label":if skip.is_empty(){match score{90.. =>"Excellent",75.. =>"Strong",60.. =>"Good",_=>"Stretch"}}else{"Skipped"},"skipped":skip,"matched":matched,"missing":missing,"preferred":nice,"bonus":bonus,"proof":proof,"evidence":evidence,"signals":signals,"reasons":reasons,"criteria":req.len()});
+    row["fit"] = json!({"score":score,"label":if skip.is_empty(){match score{90.. =>"Excellent",78.. =>"Strong",65.. =>"Good",_=>"Stretch"}}else{"Skipped"},"skipped":skip,"matched":matched,"missing":missing,"preferred":nice,"bonus":bonus,"proof":proof,"evidence":evidence,"signals":signals,"reasons":reasons,"criteria":req.len()});
 }
 
 /// A temporary profile keeps the public matching tools independent of saved accounts.
@@ -563,23 +635,21 @@ pub async fn preview(
     };
     let lower = resume.to_lowercase();
     let job = jd.to_lowercase();
-    let (req, nice) = crate::matching::requirements(jd);
+    let detail = crate::matching::requirements_detail(jd);
+    let req = detail.required;
     if !req.is_empty() {
         add(
-            "Required skills",
+            "Hard skills",
             40.,
             req.iter().filter(|s| covers(&lower, s)).count() as f64 / req.len() as f64,
         )
     }
-    if !nice.is_empty() {
-        add(
-            "Preferred skills",
-            10.,
-            nice.iter().filter(|s| covers(&lower, s)).count() as f64 / nice.len() as f64,
-        )
-    }
     if !ats.missing.is_empty() || !ats.matched.is_empty() {
-        add("Job vocabulary", 20., ats.keyword_coverage as f64 / 100.)
+        add("Keywords", 15., ats.keyword_coverage as f64 / 100.)
+    }
+    let jd_title = jd.lines().next().unwrap_or_default().trim();
+    if !jd_title.is_empty() && (!u.tw.target_role.is_empty() || !u.tw.headline.is_empty()) {
+        add("Title", 15., title_score(&u, jd_title))
     }
     if let Some(years) = years_in(jd).filter(|y| *y > 0.) {
         add("Experience", 15., d.years / years)
@@ -591,7 +661,7 @@ pub async fn preview(
             10.,
         ),
         (
-            "Collaboration",
+            "Soft skills",
             &[
                 "communication",
                 "collaboration",
@@ -615,5 +685,46 @@ pub async fn preview(
             )
         }
     }
-    Json(json!({"score":(100.*earned/total.max(1.)).round(),"signals":signals,"missing":row["fit"]["missing"],"matched":row["fit"]["matched"],"keywords":ats.missing})).into_response()
+    let mut jd_matched: Vec<String> = row["fit"]["matched"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v.as_str().map(str::to_owned))
+        .collect();
+    for k in &ats.matched {
+        if !jd_matched.iter().any(|x| x.eq_ignore_ascii_case(k)) {
+            jd_matched.push(k.clone());
+        }
+    }
+    let mut jd_missing: Vec<String> = row["fit"]["missing"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v.as_str().map(str::to_owned))
+        .collect();
+    for k in &ats.missing {
+        if !jd_missing.iter().any(|x| x.eq_ignore_ascii_case(k)) {
+            jd_missing.push(k.clone());
+        }
+    }
+    let final_score = (100. * earned / total.max(1.)).round() as u32;
+    let label = match final_score {
+        90.. => "Excellent",
+        78.. => "Strong",
+        65.. => "Good",
+        _ => "Stretch",
+    };
+    Json(json!({
+        "score": final_score,
+        "label": label,
+        "signals": signals,
+        "missing": row["fit"]["missing"],
+        "matched": row["fit"]["matched"],
+        "excluded": detail.excluded,
+        "keywords": ats.missing,
+        "jd_matched": jd_matched,
+        "jd_missing": jd_missing,
+        "jd_text": jd
+    }))
+    .into_response()
 }

@@ -52,8 +52,15 @@
     <div class="tw-info"><strong>Anonymous preview</strong>
     <p>Both previews require Scout opt-in. Up to six recognised skills and your broad status if enabled. No name, employer, location, dates, email, links or free text.</p>
     <p>{{anon_preview.skills|join(' · ') or 'No recognised skills yet'}}{% if anon_preview.status %} · {{anon_preview.status}}{% endif %}</p></div>
-    <label>Never discuss these topics or phrases<textarea name="blocked" rows="3" maxlength="1000" placeholder="Salary&#10;Project Sunrise&#10;Acme Health">{{prefs.blocked}}</textarea></label>
-    <p>Use one literal name or topic per line. Include alternate spellings. Matching excerpts are hidden. Review the public page for indirect clues.</p>
+    <label>Never discuss these topics or phrases<textarea name="blocked" rows="3" maxlength="1000" placeholder="Salary&#10;Project Sunrise&#10;Project names&#10;Acme Health">{{prefs.blocked}}</textarea></label>
+    <p>Use one name, category or short phrase per line (for example, <em>Project Sunrise</em>, <em>Never mention Project Sunrise to recruiters</em>, or <em>Do not share any project names</em>). Matching excerpts, stories and answers are hidden before publishing or screening.</p>
+    {% if privacy_rules %}
+    <div class="tw-info"><strong>Privacy rule check</strong>
+      {% for rule in privacy_rules %}
+      <p><b>{{ 'Enforced' if rule.status == 'enforced' else 'Needs clarification' }}:</b> “{{ rule.rule }}” → {{ rule.covers }}. {{ rule.note }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
     <label>Exclude employers from live matches and Scout<textarea name="excluded" maxlength="700" rows="2" placeholder="Company names or account email domains, one per line">{{prefs.excluded}}</textarea></label>
     <p>Exclusions match self-reported company names and account emails. Your separate named public link stays accessible to anyone with it. <a class="text-link" href="/dashboard/profile">Manage publication, pay, notice period, relocation, links and work history</a>.</p>
   </div>

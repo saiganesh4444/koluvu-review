@@ -1,10 +1,10 @@
 <nav class="k-bottom" aria-label="Shortcuts">
  {% for dest, label, icon in [('/','Home','Home'),('/live','Jobs','BriefcaseBusiness'),('/twinny','Twinny','Bot'),('/dashboard/tracker','Tracker','ClipboardList')] %}
- {% if dest == '/twinny' %}<button class="k-fab" aria-label="Ask Twinny" data-ask><img src="/assets/img/twinny-mini.webp" width="40" height="40" alt=""><span>Ask</span></button>{% endif %}
+ {% if dest == '/twinny' %}<button class="k-fab" aria-label="Ask Twinny" data-ask><img src="/assets/img/twinny-fab.webp" width="40" height="40" decoding="async" alt=""><span>Ask</span></button>{% endif %}
  <a href="{{dest}}" {% if path == dest %}aria-current="page"{% endif %}><i data-icon="{{icon}}"></i>{{label}}</a>
  {% endfor %}
 </nav>
-<button class="k-fab k-desktop" aria-label="Ask Twinny" data-ask><img src="/assets/img/twinny-mini.webp" width="58" height="58" alt=""><span>Ask Twinny</span></button>
+<button class="k-fab k-desktop" aria-label="Ask Twinny" data-ask><img src="/assets/img/twinny-fab.webp" width="54" height="54" decoding="async" alt=""><span>Ask Twinny</span></button>
 <dialog role="dialog" id="assistant" class="kx" aria-labelledby="chat-title">
  <div class="k-row"><h2 id="chat-title">Ask Twinny</h2><button data-close class="k-icon" aria-label="Close assistant"><i data-icon="X"></i></button></div>
  <div class="k-face">{% include "partials/robot.html" %}<div class="k-wave" aria-hidden="true">{% for i in range(15) %}<b></b>{% endfor %}</div><span id="voice-status" role="status">Ready</span></div>

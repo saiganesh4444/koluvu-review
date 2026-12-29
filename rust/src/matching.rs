@@ -6,14 +6,84 @@ use crate::{
     twin::{any, Answer},
 };
 use regex::Regex;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::sync::LazyLock;
 
-pub fn requirements(s: &str) -> (Vec<String>, Vec<String>) {
-    let mut required = vec![];
-    let mut preferred = vec![];
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct RequirementEvidence {
+    pub skill: String,
+    pub group: String,
+    pub sentence: String,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct RequirementsDetail {
+    pub required: Vec<String>,
+    pub preferred: Vec<String>,
+    pub excluded: Vec<String>,
+    pub evidence: Vec<RequirementEvidence>,
+}
+
+fn split_clauses(line: &str) -> Vec<&str> {
+    static SENT: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)(?:;\s*|,\s+(?:but|however|whereas)\s+|\.\s+)").unwrap()
+    });
+    let mut out = vec![];
+    let mut start = 0;
+    for m in SENT.find_iter(line) {
+        let seg = line[start..m.start()].trim();
+        if !seg.is_empty() {
+            out.push(seg);
+        }
+        start = m.end();
+    }
+    let tail = line[start..].trim();
+    if !tail.is_empty() {
+        out.push(tail);
+    }
+    out
+}
+
+fn is_excluded_clause(lower: &str) -> bool {
+    let l = lower.replace('’', "'");
+    [
+        "unnecessary",
+        "not required",
+        "not needed",
+        "not mandatory",
+        "not essential",
+        "not necessary",
+        "not expected",
+        "no need for",
+        "no need to know",
+        "don't need",
+        "do not need",
+        "won't need",
+        "will not need",
+        "never need",
+        "without needing",
+        "don't have to know",
+        "do not have to know",
+        "aren't required",
+        "are not required",
+        "isn't required",
+        "is not required",
+        "no prior ",
+        "skip ",
+        "out of scope",
+    ]
+    .iter()
+    .any(|p| l.contains(p))
+}
+
+pub fn requirements_detail(s: &str) -> RequirementsDetail {
+    let mut required: Vec<String> = vec![];
+    let mut preferred: Vec<String> = vec![];
+    let mut excluded: Vec<String> = vec![];
+    let mut evidence: Vec<RequirementEvidence> = vec![];
     let mut extra = false;
-    let lines = s.split(['\n', ';']).collect::<Vec<_>>();
+    let lines = s.split('\n').collect::<Vec<_>>();
     let start = lines
         .iter()
         .position(|line| {
@@ -34,19 +104,19 @@ pub fn requirements(s: &str) -> (Vec<String>, Vec<String>) {
             .any(|x| lower.starts_with(x))
         })
         .unwrap_or_default();
-    for line in lines[start..]
+    for raw_line in lines[start..]
         .iter()
         .filter(|s| !s.trim().is_empty())
         .take(350)
     {
-        let lower = line
+        let line_lower = raw_line
             .to_lowercase()
             .replace("go-to-market", "gtm")
             .replace("go to market", "gtm")
             .replace("go beyond", "move beyond")
             .replace("go live", "launch");
         if any(
-            &lower,
+            &line_lower,
             &[
                 "what we offer",
                 "benefits",
@@ -61,7 +131,7 @@ pub fn requirements(s: &str) -> (Vec<String>, Vec<String>) {
             continue;
         }
         if any(
-            &lower,
+            &line_lower,
             &[
                 "required",
                 "you must",
@@ -72,10 +142,86 @@ pub fn requirements(s: &str) -> (Vec<String>, Vec<String>) {
                 "what you bring",
                 "you will need",
             ],
-        ) {
+        ) && !is_excluded_clause(&line_lower)
+        {
             extra = false
         }
-        let pos = [
+        for clause in split_clauses(raw_line) {
+            let lower = clause
+                .to_lowercase()
+                .replace("go-to-market", "gtm")
+                .replace("go to market", "gtm")
+                .replace("go beyond", "move beyond")
+                .replace("go live", "launch");
+            if is_excluded_clause(&lower) {
+                for skill in skills(&lower) {
+                    if !excluded.contains(&skill) {
+                        excluded.push(skill.clone());
+                    }
+                    evidence.push(RequirementEvidence {
+                        skill,
+                        group: "excluded".into(),
+                        sentence: short(clause, 220),
+                    });
+                }
+                continue;
+            }
+            let pos = [
+                "nice to have",
+                "nice-to-have",
+                "preferred",
+                "bonus",
+                "would be a plus",
+                "optional",
+                "good to have",
+                "extra credit",
+            ]
+            .into_iter()
+            .filter_map(|k| lower.find(k))
+            .min();
+            let (first, second) = if let Some(i) = pos {
+                if i > 0 && lower[..i].trim_end().ends_with("are")
+                    || lower.contains("is preferred")
+                    || lower.contains("is a bonus")
+                {
+                    ("", lower.as_str())
+                } else {
+                    lower.split_at(i)
+                }
+            } else {
+                (lower.as_str(), "")
+            };
+            for (part, optional) in [(first, extra), (second, true)] {
+                if part.is_empty() {
+                    continue;
+                }
+                let mut group_skills = skills(part);
+                group_skills.retain(|sk| !excluded.contains(sk));
+                crate::ranking::alternatives(&mut group_skills, part);
+                for skill in group_skills {
+                    let already = required.iter().chain(&preferred).any(|existing| {
+                        existing == &skill
+                            || existing.split(" or ").any(|p| p == skill)
+                            || skill.split(" or ").any(|p| p == existing)
+                    });
+                    if already {
+                        continue;
+                    }
+                    let group = if optional { "preferred" } else { "required" };
+                    if optional {
+                        preferred.push(skill.clone());
+                    } else {
+                        required.push(skill.clone());
+                    }
+                    evidence.push(RequirementEvidence {
+                        skill,
+                        group: group.into(),
+                        sentence: short(clause, 220),
+                    });
+                }
+            }
+        }
+        let pos_line = [
             "nice to have",
             "nice-to-have",
             "preferred",
@@ -85,47 +231,28 @@ pub fn requirements(s: &str) -> (Vec<String>, Vec<String>) {
             "good to have",
             "extra credit",
         ]
-        .into_iter()
-        .filter_map(|k| lower.find(k))
-        .min();
-        let (first, second) = if let Some(i) = pos {
-            if i > 0 && lower[..i].trim_end().ends_with("are")
-                || lower.contains("is preferred")
-                || lower.contains("is a bonus")
-            {
-                ("", lower.as_str())
-            } else {
-                lower.split_at(i)
-            }
-        } else {
-            (lower.as_str(), "")
-        };
-        for (part, optional) in [(first, extra), (second, true)] {
-            if part.is_empty() {
-                continue;
-            }
-            for skill in skills(part) {
-                if required.contains(&skill) || preferred.contains(&skill) {
-                    continue;
-                }
-                if optional {
-                    preferred.push(skill)
-                } else {
-                    required.push(skill)
-                }
-            }
-        }
-        if pos.is_some() && lower.len() < 100 {
+        .iter()
+        .any(|k| line_lower.contains(k));
+        if pos_line && line_lower.len() < 100 {
             extra = true
         }
     }
-    // A general keyword is not necessarily a skill. Leave the list empty
-    // when the brief only describes a goal and has no recognised criteria.
-    crate::ranking::alternatives(&mut required, s);
-    crate::ranking::alternatives(&mut preferred, s);
+    // Merge any cross-clause alternatives safely, and keep excluded skills out.
+    required.retain(|sk| !sk.split(" or ").all(|p| excluded.iter().any(|e| e == p)));
+    preferred.retain(|sk| !sk.split(" or ").all(|p| excluded.iter().any(|e| e == p)));
     required.truncate(24);
     preferred.truncate(10);
-    (required, preferred)
+    RequirementsDetail {
+        required,
+        preferred,
+        excluded,
+        evidence,
+    }
+}
+
+pub fn requirements(s: &str) -> (Vec<String>, Vec<String>) {
+    let d = requirements_detail(s);
+    (d.required, d.preferred)
 }
 pub fn questions(req: &[String], title: &str) -> Vec<String> {
     let mut v = vec![];

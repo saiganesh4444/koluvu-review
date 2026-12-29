@@ -587,8 +587,8 @@ body .site-head {
   border-radius: 30px;
   overflow: hidden;
   background:
-    linear-gradient(90deg, #0c0e13d9, transparent 95%),
-    url('/assets/img/hero-studio.jpg') center 46% / cover;
+    linear-gradient(90deg, rgba(12, 14, 19, 0.92) 0%, rgba(12, 14, 19, 0.72) 56%, rgba(12, 14, 19, 0.28) 100%),
+    url('/assets/img/hero-studio.webp') center 46% / cover;
   color: #fff;
   display: flex;
   align-items: center;
@@ -1477,7 +1477,13 @@ main .field :is(input, select, textarea),
     margin-bottom: 22px;
   }
   .k-home > .k-row {
-    gap: 9px;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .k-home > .k-row .btn,
+  .k-home > .k-row .k-link {
+    white-space: nowrap;
   }
   .k-home .btn,
   .k-hero .btn {
@@ -1499,7 +1505,9 @@ main .field :is(input, select, textarea),
   .k-photo {
     border-radius: 22px;
     min-height: 390px;
-    background-position: center;
+    background:
+      linear-gradient(180deg, rgba(12, 14, 19, 0.76) 0%, rgba(12, 14, 19, 0.86) 100%),
+      url('/assets/img/hero-studio.webp') center / cover;
   }
   .k-photo p {
     font-size: 15px;

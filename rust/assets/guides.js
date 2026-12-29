@@ -108,6 +108,17 @@ export function conversations({ root, make, submit, inspect, learn }) {
       back.disabled = !responses.length;
       if (key) {
         log.append(make('p', prompt(), 'tw-question'));
+        if (scout && key === 'required' && (hints.evidence?.length || hints.excluded?.length)) {
+          const box = make('div', '', 'tw-info');
+          box.append(make('strong', 'Why Scout suggested these (verify before screening)'));
+          for (const ev of (hints.evidence || []).slice(0, 12)) {
+            box.append(make('p', `${ev.group.toUpperCase()}: ${ev.skill} — “${ev.sentence}”`));
+          }
+          if (hints.excluded?.length) {
+            box.append(make('p', 'Skipped as excluded/not required: ' + hints.excluded.join(', ')));
+          }
+          log.append(box);
+        }
         input.required = !['trade', 'strict', 'preferred', 'questions'].includes(key);
         input.minLength = key === 'summary' ? 15 : input.required ? 2 : 0;
         input.maxLength = scout

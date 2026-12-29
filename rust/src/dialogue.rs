@@ -402,14 +402,160 @@ fn custom(u: &User, q: &str) -> Option<Answer> {
         .find(|f| !f.prompt.is_empty() && norm(&f.prompt) == normed)
         .map(|f| Answer::from(&f.kind, f.text.clone()))
 }
+fn word_number(tok: &str) -> Option<f64> {
+    match tok.trim().to_lowercase().as_str() {
+        "half" => Some(0.5),
+        "one" | "a" | "an" => Some(1.0),
+        "two" => Some(2.0),
+        "three" => Some(3.0),
+        "four" => Some(4.0),
+        "five" => Some(5.0),
+        "six" => Some(6.0),
+        "seven" => Some(7.0),
+        "eight" => Some(8.0),
+        "nine" => Some(9.0),
+        "ten" => Some(10.0),
+        "eleven" => Some(11.0),
+        "twelve" => Some(12.0),
+        "fifteen" => Some(15.0),
+        "twenty" => Some(20.0),
+        other => other.parse::<f64>().ok(),
+    }
+}
+
+fn extract_count(text: &str, nouns: &[&str]) -> Option<f64> {
+    let toks: Vec<&str> = text
+        .split(|c: char| !c.is_alphanumeric() && c != '.')
+        .filter(|s| !s.is_empty())
+        .collect();
+    for i in 0..toks.len() {
+        let low = toks[i].to_lowercase();
+        if nouns.iter().any(|n| *n == low) {
+            if i > 0 {
+                if let Some(v) = word_number(toks[i - 1]) {
+                    return Some(v);
+                }
+            }
+            if i > 1 && matches!(toks[i - 1].to_lowercase().as_str(), "plus" | "more" | "senior" | "react" | "frontend" | "backend" | "software" | "full") {
+                if let Some(v) = word_number(toks[i - 2]) {
+                    return Some(v);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn verify_compound_claim(u: &User, q: &str) -> Option<Answer> {
+    let lower = q.to_lowercase();
+    let asks_lead = any(
+        &lower,
+        &[
+            "did you lead",
+            "have you led",
+            "have you managed",
+            "did you manage",
+            "ever managed",
+            "ever led",
+            "direct reports",
+            "engineering team",
+            "team of",
+            "managed a team",
+            "led a team",
+            "manage a team",
+            "lead a team",
+            "leadership",
+        ],
+    );
+    let team_req = extract_count(&lower, &["engineers", "developers", "devs", "people", "reports", "members"])
+        .filter(|v| *v >= 2.0);
+    let yrs_req = extract_count(&lower, &["years", "year", "yrs", "yr"]).filter(|v| *v >= 1.0);
+    let asks_fact = asks_lead
+        || (team_req.is_some()
+            && any(&lower, &["did you", "have you", "do you", "were you", "can you", "lead", "led", "manage", "managed"]));
+    if !asks_fact {
+        return None;
+    }
+    if !u.tw.share_experience {
+        return Some(Answer::withheld());
+    }
+    let req_skills = skills(&lower);
+    let mut docs = work(u);
+    if !u.tw.summary.trim().is_empty() && twin::clean(&u.tw.summary) {
+        docs.push(u.tw.summary.clone());
+    }
+    for e in &u.tw.experience {
+        if !e.role.is_empty() {
+            docs.push(format!("{} at {} ({}) {}", e.role, e.company, e.period, e.detail));
+        }
+    }
+    for doc in &docs {
+        let dl = doc.to_lowercase();
+        let has_lead = !asks_lead
+            || any(
+                &dl,
+                &[
+                    "led",
+                    "lead",
+                    "managed",
+                    "manage",
+                    "direct reports",
+                    "supervised",
+                    "headed",
+                    "engineering manager",
+                    "team lead",
+                    "tech lead",
+                ],
+            );
+        let has_skill = req_skills.is_empty() || req_skills.iter().all(|sk| found(&dl, sk));
+        let has_team = team_req.is_none_or(|n| {
+            extract_count(&dl, &["engineers", "developers", "devs", "people", "reports", "members", "team"])
+                .is_some_and(|got| got >= n)
+        });
+        let has_yrs = yrs_req.is_none_or(|n| {
+            extract_count(&dl, &["years", "year", "yrs", "yr"]).is_some_and(|got| got >= n)
+                || u.twin.prefs.years >= n && has_lead && has_skill && has_team
+        });
+        if has_lead && has_skill && has_team && has_yrs && !twin::is_non_professional_only(&dl, &req_skills.first().cloned().unwrap_or_default()) {
+            return Some(Answer::from("Work evidence", doc.clone()));
+        }
+    }
+    let mut missing_parts = vec![];
+    if asks_lead {
+        missing_parts.push("leadership/management scope".to_string());
+    }
+    if let Some(n) = team_req {
+        missing_parts.push(format!("team size ({n:.0}+)"));
+    }
+    if let Some(y) = yrs_req {
+        missing_parts.push(format!("duration ({y:.0}+ years)"));
+    }
+    if !req_skills.is_empty() {
+        missing_parts.push(req_skills.join(", "));
+    }
+    Some(Answer {
+        answer: format!(
+            "I haven’t shared enough evidence to confirm {}.",
+            if missing_parts.is_empty() {
+                "those details".into()
+            } else {
+                missing_parts.join(", ")
+            }
+        ),
+        source: "Needs my input".into(),
+        missing: true,
+    })
+}
+
 fn select(u: &User, q: &str, history: &str) -> Option<Answer> {
     let p = &u.twin.prefs;
     let text = q.to_lowercase();
     let q = text.as_str();
     if p.blocks(q)
-        || p.hide_city && any(q, &["city", "location", "based", "where do you live"])
+        || p.hide_city && any(q, &["city", "cities", "location", "locations", "based", "where do you live"])
         || p.hide_target && any(q, &["looking for", "target role", "next role"])
-        || p.hide_company && any(q, &["company", "current employer", "where do you work"])
+        || p.hide_company && any(q, &["company", "companies", "employer", "employers", "current employer", "where do you work"])
+        || p.hide_projects() && any(q, &["project", "projects", "case study", "case studies", "portfolio project"])
     {
         return Some(Answer::withheld());
     }
@@ -423,11 +569,28 @@ fn select(u: &User, q: &str, history: &str) -> Option<Answer> {
             "where would you like",
             "where are you willing",
             "where are you open",
+            "where are you targeting",
             "preferred cities",
             "preferred location",
             "preferred locations",
             "location preferences",
             "preferred city",
+            "preferred places",
+            "target cities",
+            "target city",
+            "target locations",
+            "target location",
+            "desired cities",
+            "desired locations",
+            "ideal cities",
+            "ideal locations",
+            "work locations",
+            "locations you prefer",
+            "cities you prefer",
+            "cities do you prefer",
+            "cities are you targeting",
+            "cities do you want",
+            "cities are you open",
             "locations",
             "open to working",
             "willing to work",
@@ -445,6 +608,15 @@ fn select(u: &User, q: &str, history: &str) -> Option<Answer> {
             return Some(Answer::from(
                 "Preferences",
                 format!("My preferred locations are {}.", p.locations),
+            ));
+        }
+        if !u.tw.city.is_empty() {
+            return Some(Answer::from(
+                "Profile",
+                format!(
+                    "My preferred location is {}.",
+                    crate::data::slug_city_name(&u.tw.city)
+                ),
             ));
         }
         return Some(Answer::unknown());
@@ -510,14 +682,28 @@ fn select(u: &User, q: &str, history: &str) -> Option<Answer> {
             "joining",
             "open to a move",
             "start working",
+            "need to start",
+            "days to start",
+            "days to join",
+            "time to start",
+            "time to join",
+            "earliest start",
+            "start timeline",
+            "lead time",
+            "soonest",
+            "before you can start",
+            "days would you need",
         ],
-    ) {
+    ) || (any(q, &["how many days", "how long"]) && any(q, &["start", "join", "notice"]))
+    {
         let mut details = vec![];
         if p.share_status && !p.availability().is_empty() {
             details.push(p.availability())
         }
         if u.tw.share_notice && !u.tw.notice_period.is_empty() {
             details.push(format!("My notice period is {}.", u.tw.notice_period))
+        } else if u.tw.share_notice && p.max_days > 0 {
+            details.push(format!("I can start within {} days.", p.max_days))
         }
         return Some(if details.is_empty() {
             Answer::withheld()
@@ -584,6 +770,9 @@ fn select(u: &User, q: &str, history: &str) -> Option<Answer> {
         )
     {
         return None;
+    }
+    if let Some(claim) = verify_compound_claim(u, q) {
+        return Some(claim);
     }
     let query = about_work(q);
     let current = twin::answer(u, &query, "");

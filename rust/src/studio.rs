@@ -305,7 +305,27 @@ pub async fn coach(
     result["answer"]=json!(ai.unwrap_or_else(||match r.mode.as_str(){
  "interview"=>format!("{} {}",eval.tips.first().map(String::as_str).unwrap_or("You covered all five checks."),eval.follow),
  "resume"=>"I prioritised existing bullets that mention the role’s requirements. Review the gaps below and add only work you can substantiate.".to_owned(),
- _=>format!("For {title}, start with an example of your work using {skill}. Explain the situation, your contribution and the measurable result. Try the interview coach to practise it.")
+ _=>{
+     let low = text.to_lowercase();
+     if crate::twin::pay(&low) {
+         "Check typical pay bands in the Salary tab (fixed pay, variable bonus, and benefits split). Compare against the employer’s band and ask for the written breakdown before quoting a floor.".to_owned()
+     } else if crate::twin::notice(&low) {
+         "Share your exact notice window or earliest start date clearly, and set it in your Twinny preferences so Scout only surfaces roles whose timeline matches.".to_owned()
+     } else if crate::twin::any(&low, &["resume", "résumé", "cv", "ats"]) {
+         "Run your résumé against the job description in the Résumé optimiser or ATS checker. Move your strongest measurable bullets to the top and close real keyword gaps only where your experience supports them.".to_owned()
+     } else if crate::twin::any(&low, &["privacy", "recruiter", "hide", "secret", "block"]) {
+         "Open Teach Twinny → Preferences to review every privacy rule, see which topics are enforced, and preview public answers before sharing.".to_owned()
+     } else if crate::twin::any(&low, &["plan", "roadmap", "week", "prepare", "prep"]) {
+         format!("Use the 4-week plan tab for {title}: week 1 covers core gaps in {skill}, week 2 builds a proof project, week 3 runs STAR mock answers, and week 4 targets live applications.")
+     } else if let Some(role_match) = st.data.jobs.iter().find(|j| {
+         let jt = j.title.to_lowercase();
+         low.contains(&jt) || (!jt.is_empty() && jt.split_whitespace().filter(|w| w.len() > 3).all(|w| low.contains(w)))
+     }) {
+         format!("We have a practice listing for {} at {} ({}, ₹{}–{} LPA). Open it to compare required skills ({}) or launch a role-specific mock interview.", role_match.title, role_match.company, st.data.city_name(&role_match.city), role_match.min_lpa, role_match.max_lpa, role_match.skills.iter().take(4).cloned().collect::<Vec<_>>().join(", "))
+     } else {
+         format!("For {title}, start with a concrete example using {skill}: describe the situation, what you personally changed, and the measurable result. Try the Interview coach tab for a role-specific drill, or ask about salary, résumé fit, privacy, or live jobs.")
+     }
+ }
  }));
     if r.mode == "resume" {
         result["draft"] = json!(tailor(text, &skills));

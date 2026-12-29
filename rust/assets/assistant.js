@@ -26,14 +26,17 @@ for (const i of $$('[data-icon]')) i.outerHTML = icon(i.dataset.icon);
 const theme = $('[data-theme-toggle]'),
   doc = document.documentElement;
 function themeIcon() {
-  theme.innerHTML = icon(doc.dataset.theme === 'dark' ? 'Sun' : 'Moon');
-  theme.title = 'Switch appearance';
+  const dark = doc.dataset.theme === 'dark';
+  theme.innerHTML = icon(dark ? 'Sun' : 'Moon');
+  theme.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  theme.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  theme.setAttribute('aria-pressed', String(dark));
 }
 themeIcon();
 theme.onclick = () => {
   doc.dataset.theme = doc.dataset.theme === 'dark' ? 'light' : 'dark';
   try {
-    localStorage.setItem('koluvu.review.theme', doc.dataset.theme);
+    localStorage.setItem('koluvu.theme', doc.dataset.theme);
   } catch {}
   themeIcon();
 };
@@ -521,9 +524,13 @@ async function ask(text) {
       source = res.ai ? 'AI coach' : 'Guided tip';
       [href, label] = /résumé|resume|cv\b/i.test(text)
         ? ['/twinny?mode=resume', 'Optimise résumé']
-        : /interview|practise/i.test(text)
-          ? ['/twinny?mode=interview', 'Interview coach']
-          : ['/twinny?mode=plan', 'My plan'];
+        : /salary|ctc|pay|compensation|lpa/i.test(text)
+          ? ['/twinny?mode=salary', 'Estimate salary']
+          : /privacy|recruiter|hide|block/i.test(text)
+            ? ['/dashboard/twinny#preferences', 'Privacy settings']
+            : /interview|practise/i.test(text)
+              ? ['/twinny?mode=interview', 'Interview coach']
+              : ['/twinny?mode=plan', 'My plan'];
     }
     if (id !== threadId) return;
     past = (text + '\n' + answer).slice(-600);

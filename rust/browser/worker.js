@@ -39,7 +39,7 @@ function formatPage(html,path,hasDeviceData,signedIn) {
   const mode=device ? 'Device workspace' : signedIn ? 'Shared workspace' : '';
   const notice = '<aside class="kv-browser">' + (mode ? '<span>'+mode+'</span>' : '') + '<nav aria-label="Workspaces">' +
     '<a href="/dashboard/twinny">Twinny</a><a href="/dashboard/scout">Scout</a>' +
-    '<a href="/classic/">Classic</a>'+switcher+'</nav></aside>';
+    switcher+'</nav></aside>';
   const privacy = !device ? '<p class="kv-privacy">Use the same account on every device. '+(hasDeviceData?'Your previous profiles are available in the local workspace. You can copy your own skills and work examples after signing in.':'')+'</p>' : '<p class="kv-privacy">This workspace stays on this device. Use a unique password and sample details. ' +
     'People who use this browser can access its local data. To try Scout, switch between two profiles here. ' +
     'No invitations, emails or applications are sent outside this browser.</p>';

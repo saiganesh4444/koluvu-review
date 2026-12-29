@@ -80,6 +80,18 @@
       {% for report in b.approved %}
         {% include 'partials/report.html' %}
       {% else %}{% if not b.waiting %}<div class="tw-empty">No matches available. Refresh after more candidates opt in, or create a new brief with different requirements.</div>{% endif %}{% endfor %}
+      {% if b.stronger_count %}
+      <div class="tw-info">
+        <strong>{{ b.stronger_count }} stronger {{ 'match' if b.stronger_count == 1 else 'matches' }} waiting on standby</strong>
+        <p>Refreshing preserves existing invitations to respect candidate consent. Stronger new matches are queued below{% if b.lowest_active_score is not none %} (current shortlist floor: {{ b.lowest_active_score }}%){% endif %} and are invited automatically if a slot opens.</p>
+        {% for s in b.standby %}{% if s.beats_active %}
+        <div class="tw-anon"><strong>Standby candidate {{ loop.index }} · {{ s.score }}% (+{{ s.delta }}% vs floor)</strong>
+        <p>{% if s.anonymous and s.skills %}{{ s.skills|join(' · ') }}{% else %}Skills withheld until consent{% endif %}{% if s.status %} · {{ s.status }}{% endif %}</p></div>
+        {% endif %}{% endfor %}
+      </div>
+      {% elif b.standby_count %}
+      <p><small>{{ b.standby_count }} additional qualifying {{ 'candidate' if b.standby_count == 1 else 'candidates' }} waiting on standby if a slot opens.</small></p>
+      {% endif %}
       <small>Refreshing keeps existing invitations and fills any open places. Closing a role removes this shortlist and its invitations.</small>
       {% endif %}
     </details>

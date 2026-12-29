@@ -23,7 +23,7 @@
     <div class="city-grid">
       {% for c in cities %}
       <a class="city-card reveal" href="/jobs/jobs-in-{{ c.slug }}" data-reveal style="--d: {{ loop.index0 * 50 }}ms">
-        <span class="city-img"><img src="{{ c.image }}" width="1344" height="756" loading="lazy" alt="{{ c.name }} city view."></span>
+        <span class="city-img"><img src="{{ c.image }}" width="800" height="450" loading="lazy" decoding="async" alt="{{ c.name }} city view."></span>
         <span class="city-body">
           <span class="city-top"><strong class="city-name">{{ c.name }}</strong><span class="city-count">{{ c.count }} roles</span></span>
           <span class="city-tag">{{ c.tagline }}</span>

@@ -21,7 +21,7 @@ pub struct Memory {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Fact {
-    id: u64,
+    pub id: u64,
     pub prompt: String,
     pub text: String,
     pub kind: String,
@@ -66,8 +66,13 @@ pub fn any(s: &str, terms: &[&str]) -> bool {
     terms.iter().any(|t| has(s, t))
 }
 pub fn contact(s: &str) -> bool {
+    // Strip recognised date ranges so "2021-04 - 2021-12" is never mistaken for a phone number.
+    static DATE_SPAN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?i)\b(?:19|20)\d\d(?:[/.-](?:0?[1-9]|1[0-2])(?:[/.-](?:0?[1-9]|[12]\d|3[01]))?)?\s*(?:[-–—]|\bto\b)\s*(?:(?:19|20)\d\d(?:[/.-](?:0?[1-9]|1[0-2])(?:[/.-](?:0?[1-9]|[12]\d|3[01]))?)?|present|now|current|ongoing)\b").unwrap()
+    });
+    let cleaned = DATE_SPAN.replace_all(s, " ");
     let mut digits = 0;
-    for c in s.chars() {
+    for c in cleaned.chars() {
         if c.is_ascii_digit() {
             digits += 1;
             if digits >= 8 {
@@ -77,6 +82,7 @@ pub fn contact(s: &str) -> bool {
             digits = 0
         }
     }
+    let s = cleaned.as_ref();
     s.contains('@')
         || s.contains("://")
         || s.contains("www.")
@@ -150,6 +156,16 @@ pub fn notice(s: &str) -> bool {
             "joining",
             "start date",
             "when can",
+            "when could",
+            "when would",
+            "need to start",
+            "days to start",
+            "days to join",
+            "time to start",
+            "earliest start",
+            "lead time",
+            "soonest",
+            "before you can start",
             "availability",
             "available",
             "how soon",
@@ -343,8 +359,10 @@ fn direct(u: &User, q: &str) -> Option<Answer> {
         q,
         &[
             "city",
+            "cities",
             "where are you based",
             "location",
+            "locations",
             "remote",
             "hybrid",
             "work mode",
@@ -786,40 +804,92 @@ pub fn queue(u: &mut User, q: &str, origin: &str) {
 }
 
 /// Scout checks whole requirements, independently of free-form dialogue.
-/// An unsupported term must never turn into a positive match via the model.
+/// An unsupported or contradicted term must never turn into a positive match.
+pub fn is_non_professional_only(body: &str, term: &str) -> bool {
+    let lower = body.to_lowercase();
+    let t = term.trim().to_lowercase();
+    if t.is_empty() || !lower.contains(&t) {
+        return false;
+    }
+    any(
+        &lower,
+        &[
+            "no professional",
+            "classroom exercise",
+            "classroom only",
+            "academic only",
+            "coursework only",
+            "school project only",
+            "never used",
+            "have not used",
+            "haven't used",
+            "haven’t used",
+            "no experience with",
+            "no experience in",
+            "no hands-on experience",
+            "unfamiliar with",
+            "learning only",
+            "tutorial only",
+        ],
+    ) || (lower.contains("only used") && any(&lower, &["classroom", "class", "course", "college", "hobby", "tutorial"]))
+}
+
 pub fn check(u: &User, term: &str) -> Answer {
     if term.contains(" or ") {
-        let mut answers = term.split(" or ").map(|s| {
-            if u.twin.prefs.blocks(s) {
+        let mut contradicted = None;
+        for s in term.split(" or ") {
+            let a = if u.twin.prefs.blocks(s) {
                 Answer::withheld()
             } else {
                 check(u, s)
+            };
+            if !a.missing && a.source != "Sharing settings" && a.source != "Skills" {
+                return a;
             }
-        });
-        return answers
-            .find(|a| !a.missing && a.source != "Sharing settings")
-            .unwrap_or_else(Answer::unknown);
+            if !a.missing && a.source != "Sharing settings" {
+                contradicted.get_or_insert(a);
+            } else if a.source == "Contradicted" && contradicted.is_none() {
+                contradicted = Some(a);
+            }
+        }
+        return contradicted.unwrap_or_else(Answer::unknown);
     }
     if !clean(term) {
         return Answer::withheld();
     }
     if crate::identity::denied(&crate::identity::sources(u), term) {
-        return Answer::unknown();
+        return Answer {
+            answer: format!("Candidate evidence indicates no experience with {term}."),
+            source: "Contradicted".into(),
+            missing: true,
+        };
     }
     let terms = words(term);
     let mut items = evidence(u);
     items.sort_by_key(|e| match e.label.as_str() {
         "Project" => 0,
-        "Experience" | "Résumé" | "Answer" => 1,
+        "Experience" | "Résumé" | "Answer" | "Portfolio" | "Note" | "Highlight" => 1,
         "Skills" => 3,
         _ => 2,
     });
+    let mut negative_hit: Option<Answer> = None;
+    let mut skills_hit: Option<Answer> = None;
     for e in items {
         let body = e.body.to_lowercase();
         let tokens = words(&body);
         if !(crate::identity::found(&body, term)
             || (!terms.is_empty() && terms.iter().all(|w| tokens.contains(w))))
         {
+            continue;
+        }
+        if is_non_professional_only(&body, term) {
+            if negative_hit.is_none() {
+                negative_hit = Some(Answer {
+                    answer: format!("Evidence shows limited or non-professional exposure only: {}", e.body),
+                    source: "Contradicted".into(),
+                    missing: true,
+                });
+            }
             continue;
         }
         if any(
@@ -844,9 +914,17 @@ pub fn check(u: &User, term: &str) -> Answer {
         ) {
             continue;
         }
+        if e.label == "Skills" {
+            skills_hit.get_or_insert_with(|| excerpt(&e));
+            continue;
+        }
         return excerpt(&e);
     }
-    Answer::unknown()
+    // Never fall back to a bare Skills list if experience evidence explicitly contradicts it.
+    if let Some(neg) = negative_hit {
+        return neg;
+    }
+    skills_hit.unwrap_or_else(Answer::unknown)
 }
 
 pub async fn inbox(State(st): State<Arc<AppState>>, headers: HeaderMap) -> Response {
@@ -866,6 +944,10 @@ pub async fn inbox(State(st): State<Arc<AppState>>, headers: HeaderMap) -> Respo
     ctx.insert("alerts".into(), json!(u.extra.notices));
     ctx.insert("scan_status".into(), json!(u.extra.scan_status));
     ctx.insert("memory".into(), json!(u.twin));
+    ctx.insert(
+        "privacy_rules".into(),
+        json!(u.twin.prefs.privacy_report()),
+    );
     ctx.insert("prompts".into(), json!(crate::dialogue::prompts(&u)));
     ctx.insert("anon_preview".into(), json!(crate::matching::anonymous(&u)));
     ctx.insert("profile".into(), json!(u.tw));
@@ -1077,8 +1159,9 @@ pub async fn learn(
     match apply(&mut next, t) {
         Err(msg) => failure(msg),
         Ok(()) => {
+            let privacy_rules = next.twin.prefs.privacy_report();
             *u = next;
-            Json(json!({"ok":true})).into_response()
+            Json(json!({"ok":true,"privacy_rules":privacy_rules})).into_response()
         }
     }
 }

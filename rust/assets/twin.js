@@ -34,9 +34,9 @@ if (twin && teach) {
   $('#manual input').value = teach.slice(0, 300);
   $('#manual textarea').focus();
 }
-const saved = sessionStorage.getItem('tw-review-notice');
+const saved = sessionStorage.getItem('tw-notice');
 if (saved) {
-  sessionStorage.removeItem('tw-review-notice');
+  sessionStorage.removeItem('tw-notice');
   const msg = document.createElement('div');
   msg.setAttribute('role', 'status');
   msg.className = 'tw-message';
@@ -65,7 +65,7 @@ async function submit(button, url, body, notice, go) {
       review();
       return;
     }
-    sessionStorage.setItem('tw-review-notice', notice);
+    sessionStorage.setItem('tw-notice', notice);
     const dest = typeof go === 'function' ? go(result) : go;
     history.replaceState(null, '', location.pathname + '#' + dest);
     location.reload();
@@ -237,7 +237,14 @@ async function review(source) {
     $('#tw-skills').value = draft.skills.slice(0, 30).join(', ');
     if (kind === 'resume') chooseFields(draft);
     else $('#tw-identity').replaceChildren();
-    $('#tw-suggestions').replaceChildren(...draft.suggestions.map((s) => make('p', s)));
+    $('#tw-suggestions').replaceChildren(
+      ...(draft.warnings || []).map((w) => {
+        const p = make('p', 'Warning: ' + w, 'tw-error');
+        p.setAttribute('role', 'alert');
+        return p;
+      }),
+      ...draft.suggestions.map((s) => make('p', s)),
+    );
     status.textContent =
       (kind === 'resume' ? draft.experience.length + ' roles · ' : '') +
       draft.skills.length +

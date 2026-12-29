@@ -163,3 +163,155 @@ fn business_volume_is_not_salary() {
     );
     assert_eq!(matching::pay_range("₹1,50,000–₹2,00,000 per month"), None)
 }
+
+#[test]
+fn natural_language_privacy_rules_and_project_names() {
+    let mut u = crate::store::User::default();
+    u.tw.share_experience = true;
+    u.tw.skills = vec!["Python".into()];
+    u.twin.facts.push(crate::twin::Fact {
+        id: 1,
+        prompt: "Project Sunrise".into(),
+        text: "I built Project Sunrise for Evergreen in Python. It reduced cloud costs by 25%.".into(),
+        kind: "Project".into(),
+    });
+    u.twin.prefs.blocked = "Never mention Project Sunrise to recruiters".into();
+    let v = identity::visible(&u);
+    assert!(v.twin.facts.is_empty());
+    assert!(u.twin.prefs.blocks("I built Project Sunrise in Python."));
+    let a = crate::dialogue::interview(&v, "Which projects have you built with Python?", "");
+    assert!(!a.answer.contains("Sunrise"), "leaked: {}", a.answer);
+
+    u.twin.prefs.blocked = "Do not share any project names".into();
+    assert!(u.twin.prefs.hide_projects());
+    let v2 = identity::visible(&u);
+    assert!(v2.twin.facts.is_empty());
+    let a2 = crate::dialogue::interview(&v2, "Which projects have you built with Python?", "");
+    assert!(!a2.answer.contains("Sunrise"), "leaked: {}", a2.answer);
+    assert_eq!(a2.source, "Sharing settings");
+
+    u.twin.prefs.blocked = "Do not sound arrogant when answering tough questions about things".into();
+    let rules = u.twin.prefs.privacy_report();
+    assert_eq!(rules[0].status, "needs_clarification");
+}
+
+#[test]
+fn numeric_resume_dates_and_unparsed_warning() {
+    let named = identity::parse("Experience\nFrontend Engineer | Acme | Apr 2021 – Dec 2021");
+    let slash = identity::parse("Experience\nFrontend Engineer | Acme | 04/2021 – 12/2021");
+    let iso = identity::parse("Experience\nFrontend Engineer | Acme | 2021-04 – 2021-12");
+    let iso_ascii = identity::parse("Experience\nFrontend Engineer | Acme | 2021-04 - 2021-12");
+    assert_eq!(named.experience.len(), 1);
+    assert_eq!(named.years, 0.8);
+    assert_eq!(slash.experience.len(), 1);
+    assert_eq!(slash.years, 0.8);
+    assert_eq!(iso.experience.len(), 1);
+    assert_eq!(iso.years, 0.8);
+    assert_eq!(iso_ascii.experience.len(), 1);
+    assert_eq!(iso_ascii.years, 0.8);
+
+    let broken = identity::parse("Experience\nWorked at Acme as a frontend engineer sometime in 2021");
+    assert!(broken.experience.is_empty());
+    assert!(!broken.warnings.is_empty());
+}
+
+#[test]
+fn negated_requirements_js_extension_and_three_way_alternatives() {
+    let d = matching::requirements_detail(
+        "Requirements: Node.js or Next.js experience. AWS, GCP, or Azure is required. Java and Kotlin are unnecessary.",
+    );
+    assert!(d.excluded.contains(&"Java".to_string()));
+    assert!(d.excluded.contains(&"Kotlin".to_string()));
+    assert!(!d.required.iter().any(|s| s.contains("Java") && !s.contains("JavaScript")));
+    assert!(!d.required.iter().any(|s| s.contains("Kotlin")));
+    assert!(!d.required.iter().any(|s| s == "JavaScript"), "node.js/next.js leaked JavaScript: {:?}", d.required);
+    assert!(d.required.iter().any(|s| s == "Node.js or Next.js"), "{:?}", d.required);
+    assert!(d.required.iter().any(|s| s == "AWS or GCP or Azure"), "{:?}", d.required);
+    assert!(!d.evidence.is_empty());
+}
+
+#[test]
+fn twinny_paraphrases_and_compound_leadership_claim() {
+    let mut u = crate::store::User::default();
+    u.tw.share_experience = true;
+    u.tw.share_notice = true;
+    u.tw.notice_period = "30 days".into();
+    u.twin.prefs.locations = "Bengaluru, Pune".into();
+    u.tw.summary = "Completed bookings rose 18% after a redesign.".into();
+    let start = crate::dialogue::interview(&u, "How many days would you need to start?", "");
+    assert!(start.answer.contains("30 days"), "got: {}", start.answer);
+    let cities = crate::dialogue::interview(&u, "What are your target cities?", "");
+    assert!(cities.answer.contains("Bengaluru") && cities.answer.contains("Pune"), "got: {}", cities.answer);
+    let lead = crate::dialogue::interview(&u, "Did you lead six React engineers for five years?", "");
+    assert!(lead.missing, "should not treat unrelated bookings result as leadership proof: {:?}", lead);
+    assert!(!lead.answer.to_lowercase().contains("bookings"));
+}
+
+#[test]
+fn scout_rejects_underqualified_candidates_on_mandatory_brief() {
+    let mut u_skills = crate::store::User::default();
+    u_skills.tw.skills = vec!["React".into()];
+    u_skills.tw.share_experience = true;
+    let mut u_intern = crate::store::User::default();
+    u_intern.tw.skills = vec!["React".into()];
+    u_intern.tw.share_experience = true;
+    u_intern.twin.facts.push(crate::twin::Fact {
+        id: 1,
+        prompt: "Intern".into(),
+        text: "I have six months of experience building React dashboards as an intern.".into(),
+        kind: "Experience".into(),
+    });
+    let mut u_class = crate::store::User::default();
+    u_class.tw.skills = vec!["React".into()];
+    u_class.tw.share_experience = true;
+    u_class.twin.facts.push(crate::twin::Fact {
+        id: 1,
+        prompt: "Class".into(),
+        text: "I only used React in one classroom exercise. I have no professional development experience.".into(),
+        kind: "Experience".into(),
+    });
+    let brief: crate::scout::Details = serde_json::from_value(serde_json::json!({
+        "company": "Audit Co",
+        "title": "Senior Frontend Engineer",
+        "summary": "Five years of professional React experience is mandatory. Must have managed an engineering team of at least six developers for 2 years.",
+        "location": "Remote",
+        "pay": "30 LPA",
+        "start": "30 days",
+        "required": ["React"],
+        "strict": ["React"],
+        "preferred": [],
+        "questions": ["Have you led a team of six React engineers for at least five years?"]
+    })).unwrap();
+    for u in [&u_skills, &u_intern, &u_class] {
+        let r = crate::scout::check_candidate_for_test(&brief, u);
+        assert!(r.1, "expected strict_gap for underqualified candidate, score={}", r.0);
+        assert!(r.0 <= 50, "expected capped score <= 50, got {}", r.0);
+    }
+    assert!(crate::twin::check(&u_class, "React").source == "Contradicted");
+}
+
+#[test]
+fn alternatives_handles_overlapping_skill_spans_and_unicode() {
+    let mut names = vec![
+        "Node".into(),
+        "Node.js".into(),
+        "Next.js".into(),
+        "REST".into(),
+        "REST API".into(),
+        "React".into(),
+        "React Native".into(),
+        "AWS".into(),
+        "GCP".into(),
+    ];
+    crate::ranking::alternatives(
+        &mut names,
+        "Experience with Node.js or Next.js, REST API — React Native and AWS or GCP.",
+    );
+    assert!(names.iter().any(|n| n == "Node.js or Next.js"), "{names:?}");
+    assert!(names.iter().any(|n| n == "REST API"), "{names:?}");
+    assert!(names.iter().any(|n| n == "AWS or GCP"), "{names:?}");
+    // Second occurrence after non-matching prefix:
+    let mut dup = vec!["Go".into(), "Rust".into()];
+    crate::ranking::alternatives(&mut dup, "Good to have: Go or Rust.");
+    assert_eq!(dup, vec!["Go or Rust"]);
+}

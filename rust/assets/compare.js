@@ -55,15 +55,59 @@ button.onclick = async () => {
         output.append(row);
       }
     } else {
-      output.append(create('h3', data.score + '% estimated role fit'));
+      output.append(create('h3', data.score + '% estimated role fit' + (data.label ? ' · ' + data.label : '')));
       for (const s of data.signals)
         output.append(create('p', s.name + ' · ' + s.value + '% (weight ' + s.weight + ')'));
       for (const [k, label] of [
         ['matched', 'Found'],
         ['missing', 'Required skills to check'],
+        ['excluded', 'Excluded / not required'],
         ['keywords', 'Missing job terms'],
       ])
-        if (data[k].length) output.append(create('p', label + ' · ' + data[k].join(', ')));
+        if (data[k]?.length) output.append(create('p', label + ' · ' + data[k].join(', ')));
+      if (data.jd_text && (data.jd_matched?.length || data.jd_missing?.length)) {
+        const heading = create('h4', 'Highlighted job description');
+        const box = create('pre', '');
+        box.className = 'jd-highlight';
+        box.style.whiteSpace = 'pre-wrap';
+        const terms = [
+          ...(data.jd_matched || []).map((t) => ({ t, hit: true })),
+          ...(data.jd_missing || []).map((t) => ({ t, hit: false })),
+        ]
+          .filter((x) => x.t && x.t.length >= 2 && !x.t.includes(' or '))
+          .sort((a, b) => b.t.length - a.t.length);
+        const text = String(data.jd_text);
+        const lower = text.toLowerCase();
+        const spans = [];
+        for (const item of terms) {
+          const needle = item.t.toLowerCase();
+          let from = 0;
+          while (from < lower.length) {
+            const idx = lower.indexOf(needle, from);
+            if (idx === -1) break;
+            const end = idx + needle.length;
+            const lOk = idx === 0 || !/[a-z0-9+#]/.test(lower[idx - 1]);
+            const rOk = end === lower.length || !/[a-z0-9+#]/.test(lower[end]);
+            if (lOk && rOk && !spans.some((sp) => idx < sp.end && end > sp.start)) {
+              spans.push({ start: idx, end, hit: item.hit });
+            }
+            from = end;
+          }
+        }
+        spans.sort((a, b) => a.start - b.start);
+        let cursor = 0;
+        for (const sp of spans) {
+          if (sp.start > cursor) box.append(text.slice(cursor, sp.start));
+          const mark = document.createElement('mark');
+          mark.className = sp.hit ? 'jd-hit' : 'jd-miss';
+          mark.title = sp.hit ? 'Found in your résumé' : 'Missing from your résumé';
+          mark.textContent = text.slice(sp.start, sp.end);
+          box.append(mark);
+          cursor = sp.end;
+        }
+        if (cursor < text.length) box.append(text.slice(cursor));
+        output.append(heading, box);
+      }
       output.append(
         create(
           'p',

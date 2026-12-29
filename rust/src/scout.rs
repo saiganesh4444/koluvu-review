@@ -55,12 +55,168 @@ struct Report {
     checks: Vec<Check>,
     #[serde(default)]
     strict_gap: bool,
+    #[serde(default)]
+    gaps: Vec<String>,
 }
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Check {
     category: String,
     question: String,
     evidence: Answer,
+    #[serde(default)]
+    status: String,
+}
+
+fn word_num(s: &str) -> Option<f64> {
+    match s.trim().to_lowercase().as_str() {
+        "half" => Some(0.5),
+        "one" | "a" | "an" => Some(1.0),
+        "two" => Some(2.0),
+        "three" => Some(3.0),
+        "four" => Some(4.0),
+        "five" => Some(5.0),
+        "six" => Some(6.0),
+        "seven" => Some(7.0),
+        "eight" => Some(8.0),
+        "nine" => Some(9.0),
+        "ten" => Some(10.0),
+        "eleven" => Some(11.0),
+        "twelve" => Some(12.0),
+        "fifteen" => Some(15.0),
+        "twenty" => Some(20.0),
+        other => other.parse::<f64>().ok(),
+    }
+}
+
+fn parse_duration_years(text: &str) -> Option<f64> {
+    let lower = text.to_lowercase();
+    let toks: Vec<&str> = lower
+        .split(|c: char| !c.is_alphanumeric() && c != '.')
+        .filter(|s| !s.is_empty())
+        .collect();
+    for i in 0..toks.len() {
+        let unit = toks[i];
+        if matches!(unit, "year" | "years" | "yr" | "yrs") {
+            for back in 1..=5 {
+                if i >= back {
+                    if let Some(v) = word_num(toks[i - back]) {
+                        if (0.1..=40.0).contains(&v) {
+                            return Some(v);
+                        }
+                    }
+                }
+            }
+        }
+        if matches!(unit, "month" | "months" | "mo" | "mos") && i >= 1 {
+            if let Some(v) = word_number_months(toks[i - 1]) {
+                return Some((v / 12.0 * 10.0).round() / 10.0);
+            }
+        }
+    }
+    None
+}
+
+fn word_number_months(s: &str) -> Option<f64> {
+    let v = word_num(s)?;
+    (1.0..=120.0).contains(&v).then_some(v)
+}
+
+fn parse_team_size(text: &str) -> Option<f64> {
+    let lower = text.to_lowercase();
+    let toks: Vec<&str> = lower
+        .split(|c: char| !c.is_alphanumeric() && c != '.')
+        .filter(|s| !s.is_empty())
+        .collect();
+    for i in 0..toks.len() {
+        if matches!(
+            toks[i],
+            "developers" | "engineers" | "devs" | "people" | "reports" | "members"
+        ) && i >= 1
+        {
+            if let Some(v) = word_num(toks[i - 1]) {
+                if v >= 2.0 {
+                    return Some(v);
+                }
+            }
+            if i >= 2
+                && matches!(
+                    toks[i - 1],
+                    "react" | "frontend" | "backend" | "software" | "senior" | "junior"
+                )
+            {
+                if let Some(v) = word_num(toks[i - 2]) {
+                    if v >= 2.0 {
+                        return Some(v);
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+struct MandatoryReqs {
+    min_years: Option<f64>,
+    require_professional: bool,
+    mgmt_required: bool,
+    mgmt_team: Option<f64>,
+    mgmt_years: Option<f64>,
+}
+
+fn extract_mandatory_reqs(summary: &str) -> MandatoryReqs {
+    let mut out = MandatoryReqs {
+        min_years: None,
+        require_professional: false,
+        mgmt_required: false,
+        mgmt_team: None,
+        mgmt_years: None,
+    };
+    for sentence in summary.split(['.', '\n', ';']) {
+        let low = sentence.to_lowercase();
+        let is_mgmt = twin::any(
+            &low,
+            &[
+                "managed",
+                "managing",
+                "management",
+                "led a team",
+                "lead a team",
+                "engineering team",
+                "direct reports",
+                "people manager",
+            ],
+        );
+        if is_mgmt {
+            out.mgmt_required = true;
+            if let Some(n) = parse_team_size(&low) {
+                out.mgmt_team = Some(out.mgmt_team.map_or(n, |cur| cur.max(n)));
+            }
+            if let Some(y) = parse_duration_years(&low) {
+                out.mgmt_years = Some(out.mgmt_years.map_or(y, |cur| cur.max(y)));
+            }
+            continue;
+        }
+        if twin::any(&low, &["professional", "industry", "commercial", "production"]) {
+            out.require_professional = true;
+        }
+        if twin::any(&low, &["mandatory", "must", "required", "minimum", "at least", "years", "yrs"]) {
+            if let Some(y) = parse_duration_years(&low) {
+                out.min_years = Some(out.min_years.map_or(y, |cur| cur.max(y)));
+            }
+        }
+    }
+    out
+}
+
+fn candidate_evidence_lines(u: &User) -> Vec<String> {
+    let mut lines = crate::identity::work(u);
+    if !u.tw.summary.trim().is_empty() {
+        lines.push(u.tw.summary.clone());
+    }
+    for e in &u.tw.experience {
+        lines.push(format!("{} at {} ({}) {}", e.role, e.company, e.period, e.detail));
+    }
+    lines
 }
 
 fn validate(d: &Details) -> Result<(), &'static str> {
@@ -102,51 +258,236 @@ fn screen(d: &Details, u: &User) -> Report {
     use crate::{dialogue, identity, matching};
     let view = identity::visible(u);
     let u = &view;
+    let mand = extract_mandatory_reqs(&d.summary);
     let mut checks = vec![];
+    let mut gaps = vec![];
     let mut strict_gap = false;
+    let mut contradicted_mandatory = false;
+    let mut unknown_mandatory = false;
     let mut depth = 0.0;
-    let mut core = 0;
+    let mut core_credit = 0.0;
     let mut bonus = 0;
     for (label, items) in [("Essential", &d.required), ("Preferred", &d.preferred)] {
         for req in items {
+            let is_strict = label == "Essential"
+                && d.strict.iter().any(|s| s.eq_ignore_ascii_case(req));
             let evidence = if u.twin.prefs.blocks(req) {
                 Answer::withheld()
             } else {
                 twin::check(u, req)
             };
-            if label == "Essential"
-                && d.strict.iter().any(|s| s.eq_ignore_ascii_case(req))
-                && (evidence.missing || evidence.source == "Sharing settings")
-            {
-                strict_gap = true
-            }
-            if label == "Essential"
-                && matches!(
-                    evidence.source.as_str(),
-                    "Experience"
-                        | "Project"
-                        | "Portfolio"
-                        | "Résumé"
-                        | "Answer"
-                        | "Highlight"
-                        | "Note"
-                )
-            {
-                depth += 1.0
-            }
-            if !evidence.missing && evidence.source != "Sharing settings" {
-                if label == "Essential" {
-                    core += 1
-                } else {
-                    bonus += 1
+            let status = if evidence.source == "Sharing settings" {
+                "withheld"
+            } else if evidence.source == "Contradicted" {
+                "contradicted"
+            } else if evidence.missing {
+                "unknown"
+            } else if evidence.source == "Skills" {
+                "partial"
+            } else {
+                "met"
+            };
+            if label == "Essential" {
+                match status {
+                    "contradicted" => {
+                        if is_strict || mand.require_professional || mand.min_years.is_some() {
+                            contradicted_mandatory = true;
+                            strict_gap = true;
+                            gaps.push(format!("{req}: contradicted by candidate evidence"));
+                        }
+                    }
+                    "unknown" | "withheld" => {
+                        if is_strict {
+                            strict_gap = true;
+                            gaps.push(format!("{req}: missing required evidence"));
+                        }
+                    }
+                    "partial" => {
+                        core_credit += 0.30;
+                        if is_strict && (mand.require_professional || mand.min_years.is_some()) {
+                            unknown_mandatory = true;
+                            strict_gap = true;
+                            gaps.push(format!("{req}: listed as a skill without work evidence"));
+                        }
+                    }
+                    _ => {
+                        core_credit += 1.0;
+                        depth += 1.0;
+                    }
                 }
+            } else if matches!(status, "met" | "partial") {
+                bonus += 1;
             }
             checks.push(Check {
                 category: label.into(),
                 question: format!("What work have you done with {req}?"),
                 evidence,
+                status: status.into(),
             });
         }
+    }
+    // Validate mandatory duration, professional context, and management claims independently.
+    let ev_lines = candidate_evidence_lines(u);
+    if let Some(req_years) = mand.min_years {
+        let mut prof_years = u.twin.prefs.years;
+        let mut intern_only_years = 0.0f64;
+        let mut explicit_no_prof = false;
+        let mut saw_any_duration = prof_years > 0.0;
+        for line in &ev_lines {
+            let low = line.to_lowercase();
+            if twin::any(
+                &low,
+                &[
+                    "no professional",
+                    "no industry",
+                    "classroom exercise",
+                    "classroom only",
+                    "academic only",
+                    "coursework only",
+                ],
+            ) {
+                explicit_no_prof = true;
+            }
+            if let Some(y) = parse_duration_years(&low) {
+                saw_any_duration = true;
+                let is_intern = twin::any(&low, &["intern", "internship", "classroom", "student", "bootcamp"]);
+                if is_intern && mand.require_professional {
+                    intern_only_years = intern_only_years.max(y);
+                } else {
+                    prof_years = prof_years.max(y);
+                }
+            }
+        }
+        let (status, answer) = if !u.tw.share_experience {
+            strict_gap = true;
+            unknown_mandatory = true;
+            ("withheld", Answer::withheld())
+        } else if explicit_no_prof && prof_years < req_years {
+            contradicted_mandatory = true;
+            strict_gap = true;
+            gaps.push(format!("{req_years:.0}+ yrs professional experience contradicted"));
+            (
+                "contradicted",
+                Answer {
+                    answer: "Candidate evidence indicates academic/non-professional experience only.".into(),
+                    source: "Contradicted".into(),
+                    missing: true,
+                },
+            )
+        } else if prof_years >= req_years {
+            (
+                "met",
+                Answer::from(
+                    "Experience",
+                    format!("Evidence supports {prof_years:.1} years of relevant experience (requires {req_years:.0}+)."),
+                ),
+            )
+        } else if saw_any_duration {
+            contradicted_mandatory = true;
+            strict_gap = true;
+            let found = if prof_years > 0.0 {
+                prof_years
+            } else {
+                intern_only_years
+            };
+            gaps.push(format!("Requires {req_years:.0}+ yrs; evidence shows {found:.1} yrs"));
+            (
+                "contradicted",
+                Answer {
+                    answer: format!(
+                        "Requires {req_years:.0}+ years of {}experience; documented evidence shows {found:.1} year(s){}.",
+                        if mand.require_professional { "professional " } else { "" },
+                        if prof_years == 0.0 && intern_only_years > 0.0 {
+                            " (internship only)"
+                        } else {
+                            ""
+                        }
+                    ),
+                    source: "Contradicted".into(),
+                    missing: true,
+                },
+            )
+        } else {
+            unknown_mandatory = true;
+            strict_gap = true;
+            gaps.push(format!("No evidence for required {req_years:.0}+ yrs experience"));
+            (
+                "unknown",
+                Answer {
+                    answer: format!("No duration evidence found for required {req_years:.0}+ years."),
+                    source: "Needs my input".into(),
+                    missing: true,
+                },
+            )
+        };
+        checks.push(Check {
+            category: "Mandatory".into(),
+            question: format!(
+                "{req_years:.0}+ years of {}experience?",
+                if mand.require_professional { "professional " } else { "" }
+            ),
+            evidence: answer,
+            status: status.into(),
+        });
+    }
+    if mand.mgmt_required {
+        let mut met_line: Option<String> = None;
+        let mut contradicted = false;
+        for line in &ev_lines {
+            let low = line.to_lowercase();
+            if twin::any(&low, &["no management", "never managed", "no leadership", "individual contributor only"]) {
+                contradicted = true;
+            }
+            let has_mgmt = twin::any(&low, &["managed", "led", "engineering manager", "team lead", "direct reports", "supervised"]);
+            let team_ok = mand.mgmt_team.is_none_or(|n| parse_team_size(&low).is_some_and(|g| g >= n));
+            let yrs_ok = mand.mgmt_years.is_none_or(|y| parse_duration_years(&low).is_some_and(|g| g >= y));
+            if has_mgmt && team_ok && yrs_ok {
+                met_line = Some(line.clone());
+                break;
+            }
+        }
+        let label = format!(
+            "Managed a team{}{}",
+            mand.mgmt_team.map(|n| format!(" of {n:.0}+ developers")).unwrap_or_default(),
+            mand.mgmt_years.map(|y| format!(" for {y:.0}+ years")).unwrap_or_default()
+        );
+        let (status, answer) = if !u.tw.share_experience {
+            strict_gap = true;
+            unknown_mandatory = true;
+            ("withheld", Answer::withheld())
+        } else if let Some(line) = met_line {
+            ("met", Answer::from("Experience", line))
+        } else if contradicted {
+            contradicted_mandatory = true;
+            strict_gap = true;
+            gaps.push(format!("{label}: contradicted"));
+            (
+                "contradicted",
+                Answer {
+                    answer: "Candidate evidence indicates no matching management experience.".into(),
+                    source: "Contradicted".into(),
+                    missing: true,
+                },
+            )
+        } else {
+            unknown_mandatory = true;
+            strict_gap = true;
+            gaps.push(format!("{label}: not substantiated"));
+            (
+                "unknown",
+                Answer {
+                    answer: "No evidence found for the required team size, management scope or duration.".into(),
+                    source: "Needs my input".into(),
+                    missing: true,
+                },
+            )
+        };
+        checks.push(Check {
+            category: "Mandatory".into(),
+            question: format!("{label}?"),
+            evidence: answer,
+            status: status.into(),
+        });
     }
     let mut previous = String::new();
     let mut questions = d.questions.clone();
@@ -156,7 +497,7 @@ fn screen(d: &Details, u: &User) -> Report {
     ];
     if let Some(skill) = d.required.iter().find(|s| {
         let evidence = twin::check(u, s);
-        !evidence.missing && !matches!(evidence.source.as_str(), "Sharing settings" | "Skills")
+        !evidence.missing && !matches!(evidence.source.as_str(), "Sharing settings" | "Skills" | "Contradicted")
     }) {
         auto.push(format!("What did you personally implement with {skill}?"));
         auto.push("What trade-off did you make?".to_string());
@@ -204,16 +545,28 @@ fn screen(d: &Details, u: &User) -> Report {
             )
         {
             total += 1;
-            if !evidence.missing && evidence.source != "Skills" {
+            if !evidence.missing && !matches!(evidence.source.as_str(), "Skills" | "Contradicted") {
                 answered += 1;
             }
         }
         previous.push_str(question);
         previous.push('\n');
+        let q_status = if evidence.source == "Sharing settings" {
+            "withheld"
+        } else if evidence.source == "Contradicted" {
+            "contradicted"
+        } else if evidence.missing {
+            "unknown"
+        } else if evidence.source == "Skills" {
+            "partial"
+        } else {
+            "met"
+        };
         checks.push(Check {
             category: "Interview".into(),
             question: question.clone(),
             evidence,
+            status: q_status.into(),
         });
     }
     let factors = matching::preferences(u, &d.location, &d.pay, &d.start, &d.summary, true);
@@ -222,10 +575,11 @@ fn screen(d: &Details, u: &User) -> Report {
             category: "Role fit".into(),
             question: item.clone(),
             evidence: matching::compatible(item, *ok),
+            status: if *ok { "met" } else { "unknown" }.into(),
         });
     }
     let mut weights = vec![
-        (55., core as f64 / d.required.len() as f64),
+        (55., core_credit / d.required.len() as f64),
         (10., depth / d.required.len() as f64),
     ];
     if !d.preferred.is_empty() {
@@ -240,14 +594,20 @@ fn screen(d: &Details, u: &User) -> Report {
             factors.iter().filter(|x| x.1).count() as f64 / factors.len() as f64,
         ))
     }
-    let score = (100. * weights.iter().map(|x| x.0 * x.1).sum::<f64>()
+    let mut score = (100. * weights.iter().map(|x| x.0 * x.1).sum::<f64>()
         / weights.iter().map(|x| x.0).sum::<f64>())
-    .round();
+    .round() as u32;
+    if contradicted_mandatory {
+        score = score.min(35);
+    } else if unknown_mandatory {
+        score = score.min(50);
+    }
     Report {
         name: u.name.clone(),
         email: u.email.clone(),
-        score: score as u32,
+        score,
         strict_gap,
+        gaps,
         checks,
     }
 }
@@ -386,7 +746,64 @@ fn shortlist(b: &Brief, db: &Db) -> Value {
         .map(|i| &i.report)
         .collect::<Vec<_>>();
     shown.sort_by_key(|r| std::cmp::Reverse(r.score));
-    json!({"discovery":discovery,"previews":previews,"id":b.id,"details":b.details,"runs":b.runs,"waiting":b.invites.len()-shown.len(),"approved":shown})
+    let lowest_active = b.invites.iter().map(|i| i.report.score).min();
+    let mut standby_pool = vec![];
+    if b.runs > 0 {
+        for u in db.users.values().filter(|u| {
+            eligible(b.owner, &b.sender, &b.details, u)
+                && !b.declined.contains(&u.id)
+                && !b.invites.iter().any(|i| i.candidate == u.id)
+        }) {
+            let report = screen(&b.details, u);
+            if qualifies(&report, &b.details) {
+                let beats = lowest_active.is_some_and(|min_s| report.score > min_s);
+                let delta = lowest_active
+                    .map(|min_s| report.score as i32 - min_s as i32)
+                    .unwrap_or(0);
+                let card = if u.twin.prefs.anonymous {
+                    crate::matching::anonymous(u)
+                } else {
+                    json!({"skills": [], "status": ""})
+                };
+                standby_pool.push((
+                    std::cmp::Reverse(report.score),
+                    u.id,
+                    json!({
+                        "score": report.score,
+                        "beats_active": beats,
+                        "delta": delta,
+                        "skills": card["skills"],
+                        "status": card["status"],
+                        "anonymous": u.twin.prefs.anonymous
+                    }),
+                ));
+            }
+        }
+        standby_pool.sort_by_key(|(s, id, _)| (*s, *id));
+    }
+    let stronger_count = standby_pool
+        .iter()
+        .filter(|(_, _, v)| v["beats_active"].as_bool().unwrap_or(false))
+        .count();
+    let standby_count = standby_pool.len();
+    let standby = standby_pool
+        .into_iter()
+        .take(5)
+        .map(|(_, _, v)| v)
+        .collect::<Vec<_>>();
+    json!({
+        "discovery": discovery,
+        "previews": previews,
+        "standby": standby,
+        "standby_count": standby_count,
+        "stronger_count": stronger_count,
+        "lowest_active_score": lowest_active,
+        "id": b.id,
+        "details": b.details,
+        "runs": b.runs,
+        "waiting": b.invites.len() - shown.len(),
+        "approved": shown
+    })
 }
 pub async fn board(State(st): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     let path = "/dashboard/scout";
@@ -537,4 +954,10 @@ pub async fn action(
         Ok(id) => Json(json!({"id":id})).into_response(),
         Err(e) => failure(e),
     }
+}
+
+#[cfg(test)]
+pub(crate) fn check_candidate_for_test(d: &Details, u: &User) -> (u32, bool) {
+    let r = screen(d, u);
+    (r.score, r.strict_gap)
 }

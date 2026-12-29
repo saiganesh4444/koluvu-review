@@ -52,6 +52,21 @@ for(const page of ['students','hire','live','signup','signin','dashboard/twinny'
   await mkdir(join(out,page),{recursive:true});
   await writeFile(join(out,page,'index.html'),start);
 }
+// Emit manifest.webmanifest, robots.txt and sitemap.xml so static hosting serves 200 instead of 404.
+const rawManifest = JSON.parse(await readFile(join(assets, 'manifest.webmanifest'), 'utf8'));
+rawManifest.start_url = prefix + '/';
+rawManifest.scope = prefix + '/';
+if (Array.isArray(rawManifest.icons)) {
+  for (const ic of rawManifest.icons) {
+    if (ic.src === '/favicon.ico' || ic.src === prefix + '/favicon.ico') ic.src = prefix + '/assets/favicon.svg';
+  }
+}
+await writeFile(join(out, 'manifest.webmanifest'), JSON.stringify(rawManifest, null, 2));
+const origin = 'https://saiganesh4444.github.io' + prefix;
+await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+const routes = ['/', '/live', '/jobs', '/twinny', '/students', '/hire', '/creators', '/ats-resume-checker', '/jobs-matching-my-resume', '/resume-job-description-matcher', '/about', '/contact', '/privacy', '/terms', '/classic/'];
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${routes.map(r => `  <url><loc>${origin}${r}</loc></url>`).join('\n')}\n</urlset>\n`;
+await writeFile(join(out, 'sitemap.xml'), sitemap);
 // The review has one browser-local workspace. Keep shared adapters dormant.
 const worker = await Promise.all(['wasi.js','data.js','shared.js','worker.js'].map(source));
 await writeFile(join(out,'sw.js'), 'const BINARY="'+file+'";\n'+'function mount(device, sharedEnabled) {\n'+worker.join('\n')+'\n}\nmount(true, false);');

@@ -158,25 +158,7 @@
 .dash .form-alert{margin-bottom:1rem}
 .dash .empty-panel{margin-bottom:1rem}
 
-@media(max-width:360px) {
-  .dash-side .dash-id{gap:.55rem;padding:.625rem}
-  .dash-id .dash-avatar{display:none}
-  .dash-side .workspace-toggle{padding-inline:10px}
-}
 /* responsive (dashboard) */
-.workspace-toggle{display:none}
-@media (max-width:740px) {
-  .dash-side{gap:.45rem}
-  .dash-id-text strong,.dash-id-text span{white-space:normal;overflow-wrap:anywhere}
-  .dash-id-text span{font-size:.8125rem}
-  .dash-id-text strong{line-height:1.35}
-  .dash-side .dash-nav.is-collapsed{display:none}
-  .dash-side .dash-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .dash-side .dash-nav a{padding:.5rem .25rem;font-size:.875rem;gap:.3rem;text-align:center}
-  .workspace-toggle{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:none;margin-left:auto;padding:0 14px;min-height:42px;cursor:pointer;border:1px solid var(--line-strong);border-radius:32px;color:var(--ink);background:var(--paper);font-size:.875rem;font-weight:700}
-  .workspace-toggle::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
-  .workspace-toggle[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
-}
 @media (max-width:1040px){
   .dash-grid{grid-template-columns:1fr}
   .dash-side{position:static}
@@ -257,3 +239,16 @@
   .print-sheet{border:0;box-shadow:none;padding:0}
   body{background:#fff}
 }
+
+.tw-status-badge { display:inline-block; padding:1px 7px; border-radius:999px; font-size:0.78em; font-weight:600; }
+.tw-status-met { background:rgba(16,185,129,0.16); color:#047857; }
+.tw-status-partial { background:rgba(245,158,11,0.18); color:#b45309; }
+.tw-status-contradicted { background:rgba(239,68,68,0.16); color:#b91c1c; }
+.tw-status-unknown, .tw-status-withheld { background:rgba(107,114,128,0.16); color:#4b5563; }
+[data-theme="dark"] .tw-status-met { color:#6ee7b7; }
+[data-theme="dark"] .tw-status-partial { color:#fcd34d; }
+[data-theme="dark"] .tw-status-contradicted { color:#fca5a5; }
+[data-theme="dark"] .tw-status-unknown, [data-theme="dark"] .tw-status-withheld { color:#d1d5db; }
+.jd-highlight { margin-top:8px; padding:12px 14px; border-radius:10px; border:1px solid rgba(127,127,127,0.28); font-family:inherit; font-size:0.92rem; line-height:1.55; max-height:320px; overflow:auto; }
+mark.jd-hit { background:rgba(16,185,129,0.22); color:inherit; border-radius:4px; padding:0 3px; }
+mark.jd-miss { background:rgba(239,68,68,0.18); color:inherit; border-radius:4px; padding:0 3px; text-decoration:underline dotted rgba(239,68,68,0.65); }

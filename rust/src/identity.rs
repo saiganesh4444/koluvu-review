@@ -58,35 +58,237 @@ pub fn norm(s: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PrivacyRuleReport {
+    pub rule: String,
+    pub covers: String,
+    pub status: String,
+    pub note: String,
+}
+
 fn literal(s: &str) -> String {
-    let mut t = s.trim().to_lowercase();
-    for start in [
-        "please ",
-        "do not mention ",
-        "never mention ",
-        "do not share ",
-        "don't share ",
-        "don't disclose ",
-        "never share ",
-        "never disclose ",
-        "do not disclose ",
-        "don't reveal ",
-        "do not reveal ",
-        "never reveal ",
-        "keep private ",
-        "never discuss ",
-        "don't discuss ",
-        "do not discuss ",
-        "don't mention ",
-        "avoid ",
-        "hide ",
-        "my ",
-    ] {
-        if let Some(rest) = t.strip_prefix(start) {
-            t = rest.to_owned()
+    let mut t = s.trim().to_lowercase().replace('’', "'");
+    loop {
+        let before = t.clone();
+        t = t.trim_matches(|c: char| matches!(c, '.' | ',' | ';' | '!' | ' ' | '"' | '\'')).to_owned();
+        for start in [
+            "please ",
+            "do not mention ",
+            "never mention ",
+            "don't mention ",
+            "do not share ",
+            "never share ",
+            "don't share ",
+            "do not disclose ",
+            "never disclose ",
+            "don't disclose ",
+            "do not reveal ",
+            "never reveal ",
+            "don't reveal ",
+            "never discuss ",
+            "don't discuss ",
+            "do not discuss ",
+            "never talk about ",
+            "don't talk about ",
+            "do not talk about ",
+            "never bring up ",
+            "don't bring up ",
+            "do not bring up ",
+            "never reference ",
+            "don't reference ",
+            "do not reference ",
+            "never name ",
+            "don't name ",
+            "do not name ",
+            "never say ",
+            "don't say ",
+            "do not say ",
+            "avoid mentioning ",
+            "avoid sharing ",
+            "avoid discussing ",
+            "avoid naming ",
+            "avoid ",
+            "refrain from mentioning ",
+            "refrain from sharing ",
+            "refrain from discussing ",
+            "refrain from ",
+            "keep confidential ",
+            "keep private ",
+            "keep secret ",
+            "keep ",
+            "hide ",
+            "exclude ",
+            "omit ",
+            "block ",
+        ] {
+            if let Some(rest) = t.strip_prefix(start) {
+                t = rest.to_owned();
+            }
+        }
+        for end in [
+            " to hiring managers",
+            " with hiring managers",
+            " from hiring managers",
+            " to recruiters",
+            " with recruiters",
+            " from recruiters",
+            " to employers",
+            " with employers",
+            " from employers",
+            " to companies",
+            " with companies",
+            " from companies",
+            " to interviewers",
+            " with interviewers",
+            " from interviewers",
+            " to anyone",
+            " with anyone",
+            " from anyone",
+            " in interviews",
+            " in answers",
+            " in replies",
+            " on my profile",
+            " in public",
+            " publicly",
+            " externally",
+            " out of answers",
+            " off limits",
+            " confidential",
+            " private",
+            " secret",
+            " hidden",
+        ] {
+            if let Some(rest) = t.strip_suffix(end) {
+                t = rest.to_owned();
+            }
+        }
+        for det in [
+            "anything about ",
+            "information about ",
+            "details about ",
+            "details of ",
+            "info about ",
+            "references to ",
+            "mentions of ",
+            "names of ",
+            "name of ",
+            "any ",
+            "all ",
+            "every ",
+            "my ",
+            "our ",
+            "the ",
+            "specific ",
+        ] {
+            if let Some(rest) = t.strip_prefix(det) {
+                t = rest.to_owned();
+            }
+        }
+        if t == before {
+            break;
         }
     }
     t.trim_matches(['.', ' ', '"', '\'']).into()
+}
+
+fn privacy_category(term: &str) -> Option<(&'static str, &'static [&'static str])> {
+    match term {
+        "pay" | "salary" | "salaries" | "compensation" | "ctc" | "package" | "expected pay"
+        | "expected salary" | "pay range" | "lpa" | "earnings" | "remuneration" | "wage" => Some((
+            "Expected pay & salary mentions",
+            &["pay", "salary", "lpa", "ctc", "compensation", "package"],
+        )),
+        "location" | "locations" | "city" | "cities" | "target city" | "target cities"
+        | "preferred city" | "preferred cities" | "preferred location" | "preferred locations"
+        | "where i live" | "address" => Some((
+            "City & location preferences",
+            &[
+                "city",
+                "cities",
+                "based",
+                "location",
+                "locations",
+                "relocate",
+                "where do you live",
+            ],
+        )),
+        "company" | "companies" | "company name" | "company names" | "employer" | "employers"
+        | "employer name" | "employer names" | "current company" | "current employer"
+        | "past employer" | "past employers" | "previous employer" | "previous employers" => Some((
+            "Employer & company names",
+            &[
+                "company",
+                "companies",
+                "employer",
+                "employers",
+                "work history",
+                "where do you work",
+            ],
+        )),
+        "notice" | "notice period" | "availability" | "start date" | "joining"
+        | "when i can start" => Some((
+            "Notice period & start availability",
+            &[
+                "notice",
+                "availability",
+                "joining",
+                "when can",
+                "available",
+                "start date",
+                "days to start",
+                "need to start",
+            ],
+        )),
+        "links" | "link" | "portfolio" | "github" | "linkedin" | "website" | "url" | "urls" => {
+            Some((
+                "Profile links & portfolio URLs",
+                &["linkedin", "portfolio", "github", "website", "links"],
+            ))
+        }
+        "education" | "college" | "colleges" | "university" | "universities" | "degree"
+        | "degrees" | "school" | "school name" => Some((
+            "Education & institution details",
+            &["education", "college", "university", "degree", "school"],
+        )),
+        "project" | "projects" | "project name" | "project names" | "project title"
+        | "project titles" | "past project" | "past projects" | "previous project"
+        | "previous projects" | "personal project" | "personal projects" | "work project"
+        | "work projects" | "portfolio project" | "portfolio projects" | "case study"
+        | "case studies" => Some((
+            "All project names, stories & Project facts",
+            &[
+                "project",
+                "projects",
+                "project name",
+                "project names",
+                "case study",
+                "case studies",
+            ],
+        )),
+        "experience" | "work history" | "employment history" | "career history"
+        | "past roles" | "previous roles" => Some((
+            "Work history & experience details",
+            &[
+                "experience",
+                "work history",
+                "employment history",
+                "past roles",
+                "previous roles",
+            ],
+        )),
+        "skill" | "skills" | "tech stack" | "technologies" => Some((
+            "Listed skills & tech stack",
+            &["skills", "tech stack", "technologies"],
+        )),
+        _ => None,
+    }
+}
+
+fn contains_padded(haystack: &str, needle: &str) -> bool {
+    if haystack.is_empty() || needle.is_empty() {
+        return false;
+    }
+    format!(" {haystack} ").contains(&format!(" {needle} "))
 }
 impl Preferences {
     pub fn validate(&self) -> Result<(), &'static str> {
@@ -137,6 +339,87 @@ impl Preferences {
         }
         Ok(())
     }
+    pub fn hide_projects(&self) -> bool {
+        pieces(&self.blocked).any(|x| {
+            let term = norm(&literal(x));
+            matches!(
+                term.as_str(),
+                "project"
+                    | "projects"
+                    | "project name"
+                    | "project names"
+                    | "project title"
+                    | "project titles"
+                    | "past project"
+                    | "past projects"
+                    | "previous project"
+                    | "previous projects"
+                    | "personal project"
+                    | "personal projects"
+                    | "work project"
+                    | "work projects"
+                    | "portfolio project"
+                    | "portfolio projects"
+                    | "case study"
+                    | "case studies"
+            )
+        })
+    }
+    pub fn privacy_report(&self) -> Vec<PrivacyRuleReport> {
+        let mut out = vec![];
+        for raw in pieces(&self.blocked) {
+            let term = norm(&literal(raw));
+            if term.is_empty() {
+                continue;
+            }
+            if let Some((covers, _)) = privacy_category(&term) {
+                out.push(PrivacyRuleReport {
+                    rule: raw.to_string(),
+                    covers: covers.to_string(),
+                    status: "enforced".into(),
+                    note: "Matched automatically across shared answers and Scout reports.".into(),
+                });
+                continue;
+            }
+            let word_count = term.split_whitespace().count();
+            let ambiguous = word_count > 5
+                || [
+                    "unless",
+                    "except",
+                    "only if",
+                    "maybe",
+                    "somewhat",
+                    "sensitive",
+                    "personal stuff",
+                    "things",
+                    "sound ",
+                    "tone ",
+                    "arrogant",
+                    "weakness",
+                    "weaknesses",
+                    "bad things",
+                    "anything confidential",
+                ]
+                .iter()
+                .any(|m| term.contains(m));
+            if ambiguous {
+                out.push(PrivacyRuleReport {
+                    rule: raw.to_string(),
+                    covers: term,
+                    status: "needs_clarification".into(),
+                    note: "This rule is too broad to enforce automatically. Add exact confidential names or categories (e.g., \"Project Sunrise\", \"Project names\", \"Salary\", \"Employer names\").".into(),
+                });
+            } else {
+                out.push(PrivacyRuleReport {
+                    rule: raw.to_string(),
+                    covers: format!("Phrase “{term}”"),
+                    status: "enforced".into(),
+                    note: "Hides matching excerpts, fields, and public answers.".into(),
+                });
+            }
+        }
+        out
+    }
     pub fn blocks(&self, s: &str) -> bool {
         if self.blocked.is_empty() {
             return false;
@@ -147,29 +430,10 @@ impl Preferences {
             if term.is_empty() {
                 return false;
             }
-            let aliases: &[&str] = match term.as_str() {
-                "pay" | "salary" | "compensation" => {
-                    &["pay", "salary", "lpa", "ctc", "compensation", "package"]
-                }
-                "location" | "city" => {
-                    &["city", "based", "location", "relocate", "where do you live"]
-                }
-                "company" | "employer" | "current company" | "current employer" => {
-                    &["company", "employer", "work history", "where do you work"]
-                }
-                "notice" | "notice period" | "availability" => &[
-                    "notice",
-                    "availability",
-                    "joining",
-                    "when can",
-                    "available",
-                    "start date",
-                ],
-                "links" | "portfolio" => &["linkedin", "portfolio", "github", "website", "links"],
-                "education" | "college" => &["education", "college", "university", "degree"],
-                _ => &[],
-            };
-            text.contains(&term) || aliases.iter().any(|a| has(&text, a))
+            if let Some((_, aliases)) = privacy_category(&term) {
+                return contains_padded(&text, &term) || aliases.iter().any(|a| has(&text, a));
+            }
+            contains_padded(&text, &term)
         })
     }
     pub fn accepts(&self, company: &str, email: &str) -> bool {
@@ -227,6 +491,9 @@ pub fn visible(u: &User) -> User {
     let private_city = f.hide_city || f.blocks("location");
     let private_role = f.hide_target || f.blocks("target role");
     let private_company = f.hide_company || f.blocks("current company");
+    let private_projects = f.hide_projects();
+    let private_skills = pieces(&f.blocked)
+        .any(|x| matches!(norm(&literal(x)).as_str(), "skill" | "skills" | "tech stack" | "technologies"));
     let mut filter = f.clone();
     for term in [
         if private_city {
@@ -253,6 +520,20 @@ pub fn visible(u: &User) -> User {
             }
         }
     }
+    if private_projects {
+        for s in &p.stories {
+            if !s.title.is_empty() {
+                filter.blocked.push('\n');
+                filter.blocked.push_str(&s.title);
+            }
+        }
+        for fact in &u.twin.facts {
+            if fact.kind == "Project" && !fact.prompt.is_empty() {
+                filter.blocked.push('\n');
+                filter.blocked.push_str(&fact.prompt);
+            }
+        }
+    }
     v.twin.prefs.locations = pieces(&f.locations)
         .filter(|s| !private_city && !filter.blocks(s) && twin::clean(s))
         .collect::<Vec<_>>()
@@ -272,8 +553,12 @@ pub fn visible(u: &User) -> User {
     p.share_notice &= !filter.blocks("notice period") && safe(&p.notice_period);
     p.share_relocation &= !filter.blocks("relocation");
     p.share_links &= !filter.blocks("links");
-    p.share_experience &=
-        !f.blocks("experience") && !pieces(&f.blocked).any(|x| literal(x) == "work history");
+    p.share_experience &= !pieces(&f.blocked).any(|x| {
+        matches!(
+            norm(&literal(x)).as_str(),
+            "experience" | "work history" | "employment history" | "career history"
+        )
+    });
     for s in [
         &mut p.headline,
         &mut p.summary,
@@ -295,12 +580,20 @@ pub fn visible(u: &User) -> User {
             s.clear()
         }
     }
-    p.skills.retain(|s| safe(s));
+    if private_skills {
+        p.skills.clear();
+    } else {
+        p.skills.retain(|s| safe(s));
+    }
     p.highlights.retain(|s| safe(s) && twin::clean(s));
-    p.stories.retain(|s| {
-        let all = format!("{} {} {} {}", s.title, s.situation, s.result, s.tradeoff);
-        safe(&all) && twin::clean(&all)
-    });
+    if private_projects {
+        p.stories.clear();
+    } else {
+        p.stories.retain(|s| {
+            let all = format!("{} {} {} {}", s.title, s.situation, s.result, s.tradeoff);
+            safe(&all) && twin::clean(&all)
+        });
+    }
     p.experience.retain(|e| safe(&e.role) && safe(&e.period));
     for e in &mut p.experience {
         if private_company || !safe(&e.company) {
@@ -310,7 +603,12 @@ pub fn visible(u: &User) -> User {
             e.detail.clear()
         }
     }
-    v.twin.facts.retain(|a| safe(&a.prompt) && safe(&a.text));
+    v.twin.facts.retain(|a| {
+        if private_projects && a.kind == "Project" {
+            return false;
+        }
+        safe(&a.prompt) && safe(&a.text)
+    });
     if filter.blocks("availability") || filter.blocks(&v.twin.prefs.availability()) {
         v.twin.prefs.share_status = false;
     }
@@ -333,7 +631,7 @@ pub fn found(lower: &str, skill: &str) -> bool {
         "cockroachdb" => &["cockroach db"],
         "a/b testing" => &["a/b test", "split test", "ab testing"],
         "power bi" => &["powerbi"],
-        "javascript" => &["js", "ecmascript"],
+        "javascript" => &["ecmascript"],
         "postgres" | "postgresql" => &["postgres", "postgresql"],
         "node.js" | "nodejs" => &["nodejs", "node.js"],
         "react" | "reactjs" => &["react.js", "reactjs", "react"],
@@ -348,6 +646,13 @@ pub fn found(lower: &str, skill: &str) -> bool {
         "gcp" => &["google cloud"],
         _ => &[],
     };
+    if key == "javascript" {
+        static STANDALONE_JS: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"(?i)(?:^|[^a-z0-9.])js(?:[^a-z0-9+.#]|$)").unwrap());
+        if STANDALONE_JS.is_match(lower) {
+            return true;
+        }
+    }
     alt.iter().any(|a| has(lower, a))
 }
 pub fn denied(text: &str, skill: &str) -> bool {
@@ -406,7 +711,24 @@ pub fn sources(u: &User) -> String {
 }
 
 static PERIOD: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)(?:\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ .,/-]+)?(?:19|20)\d\d\s*(?:[-–—]|to)\s*(?:(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ .,/-]+)?(?:19|20)\d\d|present|now|current|ongoing)").unwrap()
+    Regex::new(r"(?ix)
+        (?:
+            \b(?:19|20)\d\d[/.-](?:0?[1-9]|1[0-2])(?:[/.-](?:0?[1-9]|[12]\d|3[01]))?\b
+            | \b(?:0?[1-9]|[12]\d|3[01])[/.-](?:0?[1-9]|1[0-2])[/.-](?:19|20)\d\d\b
+            | \b(?:0?[1-9]|1[0-2])[/.-](?:19|20)\d\d\b
+            | \b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\x20.,/'-]+(?:19|20)\d\d\b
+            | \b(?:19|20)\d\d\b
+        )
+        \s*(?:[-–—]|\bto\b)\s*
+        (?:
+            \b(?:19|20)\d\d[/.-](?:0?[1-9]|1[0-2])(?:[/.-](?:0?[1-9]|[12]\d|3[01]))?\b
+            | \b(?:0?[1-9]|[12]\d|3[01])[/.-](?:0?[1-9]|1[0-2])[/.-](?:19|20)\d\d\b
+            | \b(?:0?[1-9]|1[0-2])[/.-](?:19|20)\d\d\b
+            | \b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\x20.,/'-]+(?:19|20)\d\d\b
+            | \b(?:19|20)\d\d\b
+            | \b(?:present|now|current|ongoing|till\s+date)\b
+        )
+    ").unwrap()
 });
 static YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:19|20)\d\d").unwrap());
 static TITLE: LazyLock<Regex> = LazyLock::new(|| {
@@ -432,6 +754,7 @@ pub struct Draft {
     pub skills: Vec<String>,
     pub highlights: Vec<String>,
     pub suggestions: Vec<String>,
+    pub warnings: Vec<String>,
 }
 fn date_ranges(s: &str) -> std::borrow::Cow<'_, str> {
     static RANGE: LazyLock<Regex> =
@@ -448,6 +771,69 @@ fn calendar_month(text: &str, default: i32) -> i32 {
     .map(|m| m as i32)
     .unwrap_or(default)
 }
+fn parse_date_point(token: &str, is_end: bool, now: i32) -> Option<i32> {
+    let t = token.trim().to_lowercase();
+    if matches!(t.as_str(), "present" | "now" | "current" | "ongoing" | "till date") {
+        return Some(now);
+    }
+    static YMD: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^((?:19|20)\d\d)[/.-](0?[1-9]|1[0-2])(?:[/.-](?:0?[1-9]|[12]\d|3[01]))?$").unwrap());
+    static DMY: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^(?:0?[1-9]|[12]\d|3[01])[/.-](0?[1-9]|1[0-2])[/.-]((?:19|20)\d\d)$").unwrap());
+    static MY: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^(0?[1-9]|1[0-2])[/.-]((?:19|20)\d\d)$").unwrap());
+    static MON_Y: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^([a-z]{3,})[ .,/'-]+((?:19|20)\d\d)$").unwrap()
+    });
+    if let Some(c) = YMD.captures(&t) {
+        let y: i32 = c[1].parse().ok()?;
+        let m: i32 = c[2].parse::<i32>().ok()? - 1;
+        return Some(y * 12 + m + if is_end { 1 } else { 0 });
+    }
+    if let Some(c) = DMY.captures(&t) {
+        let m: i32 = c[1].parse::<i32>().ok()? - 1;
+        let y: i32 = c[2].parse().ok()?;
+        return Some(y * 12 + m + if is_end { 1 } else { 0 });
+    }
+    if let Some(c) = MY.captures(&t) {
+        let m: i32 = c[1].parse::<i32>().ok()? - 1;
+        let y: i32 = c[2].parse().ok()?;
+        return Some(y * 12 + m + if is_end { 1 } else { 0 });
+    }
+    if let Some(c) = MON_Y.captures(&t) {
+        let m = calendar_month(&c[1], if is_end { -1 } else { 0 });
+        let y: i32 = c[2].parse().ok()?;
+        return Some(y * 12 + m + if is_end { 1 } else { 0 });
+    }
+    if let Some(y_m) = YEAR.find(&t) {
+        let y: i32 = y_m.as_str().parse().ok()?;
+        let m = calendar_month(&t, if is_end { -1 } else { 0 });
+        return Some(y * 12 + m + if is_end { 1 } else { 0 });
+    }
+    None
+}
+fn parse_period_range(raw: &str, now: i32) -> Option<(i32, i32)> {
+    static SEP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\s*(?:[–—]|\bto\b|\s-\s)\s*").unwrap());
+    let parts: Vec<&str> = if let Some(m) = SEP.find(raw) {
+        vec![raw[..m.start()].trim(), raw[m.end()..].trim()]
+    } else {
+        // Fallback for hyphen-only separators like "2021-04-2021-12" or "04/2021-12/2021"
+        static SPLIT_DASH: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r"^((?:(?:0?[1-9]|1[0-2])[/.-])?(?:19|20)\d\d(?:[/.-](?:0?[1-9]|1[0-2])(?:[/.-](?:0?[1-9]|[12]\d|3[01]))?)?)\s*-\s*(.+)$").unwrap()
+        });
+        if let Some(c) = SPLIT_DASH.captures(raw.trim()) {
+            vec![c.get(1)?.as_str().trim(), c.get(2)?.as_str().trim()]
+        } else {
+            return None;
+        }
+    };
+    if parts.len() != 2 {
+        return None;
+    }
+    let start = parse_date_point(parts[0], false, now)?;
+    let end = parse_date_point(parts[1], true, now)?.min(now);
+    (end > start).then_some((start, end))
+}
 pub fn parse(s: &str) -> Draft {
     let clean_dates = date_ranges(s);
     let s = clean_dates.as_ref();
@@ -459,6 +845,8 @@ pub fn parse(s: &str) -> Draft {
     let today = time::OffsetDateTime::now_utc();
     let now = today.year() * 12 + today.month() as i32;
     let mut section = "";
+    let mut saw_work_section = false;
+    let mut unparsed_work_lines = 0usize;
     let mut previous: Vec<String> = vec![];
     let mut last: Option<usize> = None;
     for input in s.lines() {
@@ -474,6 +862,7 @@ pub fn parse(s: &str) -> Draft {
             | "work history"
             | "work experience" => {
                 section = "work";
+                saw_work_section = true;
                 last = None;
                 previous.clear();
                 continue;
@@ -548,24 +937,10 @@ pub fn parse(s: &str) -> Draft {
                 && d.experience.len() < 12
                 && (TITLE.is_match(&row) || section == "work")
             {
-                let dates = YEAR
-                    .find_iter(m.as_str())
-                    .filter_map(|n| n.as_str().parse::<i32>().ok())
-                    .collect::<Vec<_>>();
-                if let Some(&start) = dates.first() {
-                    let raw = m.as_str();
-                    let tail = raw[YEAR.find(raw).unwrap().end()..]
-                        .trim_start_matches(|c: char| !c.is_alphanumeric())
-                        .trim_start_matches("to ");
-                    let start = start * 12 + calendar_month(raw, 0);
-                    let end = dates
-                        .get(1)
-                        .map(|year| year * 12 + calendar_month(tail, -1) + 1)
-                        .unwrap_or(now)
-                        .min(now);
-                    if end > start {
-                        history.extend(start..end)
-                    }
+                if let Some((start, end)) = parse_period_range(m.as_str(), now) {
+                    history.extend(start..end);
+                } else {
+                    unparsed_work_lines += 1;
                 }
                 let detail = part(&line[m.end()..]);
                 d.experience.push(ExpEntry {
@@ -579,6 +954,8 @@ pub fn parse(s: &str) -> Draft {
                 previous.clear();
                 continue;
             }
+        } else if section == "work" && (YEAR.is_match(line) || lower.contains("present")) {
+            unparsed_work_lines += 1;
         }
         if line.len() < 90 && TITLE.is_match(line) && d.headline.is_empty() && twin::clean(line) {
             d.headline = short(line, 90)
@@ -642,6 +1019,11 @@ pub fn parse(s: &str) -> Draft {
         }
     }
     d.highlights.truncate(10);
+    if saw_work_section && d.experience.is_empty() {
+        d.warnings.push("We found a Work Experience section but could not parse any roles or dates automatically. Add or verify your roles manually before saving.".into());
+    } else if unparsed_work_lines > 0 && d.experience.is_empty() {
+        d.warnings.push("Some experience dates could not be parsed automatically. Review the dates and total years manually.".into());
+    }
     if let Some(h) = d.highlights.first() {
         d.suggestions.push(format!(
             "What did you personally change to achieve this result — {}?",

@@ -294,19 +294,27 @@ pub async fn inspect(
             return Json(json!({"resume":resume,"cover":cover})).into_response();
         }
         "brief" => {
-            let (required, preferred) = if req.context == "essential-skills" {
-                let skills = pieces(&req.text)
+            if req.context == "essential-skills" {
+                let skills: Vec<String> = pieces(&req.text)
                     .filter(|s| s.chars().count() <= 55 && !crate::twin::sensitive(s))
                     .take(10)
                     .map(str::to_owned)
                     .collect();
-                (skills, vec![])
+                let questions = crate::matching::questions(&skills, &req.title);
+                return Json(json!({"required":skills,"preferred":[],"excluded":[],"evidence":[],"questions":questions}))
+                    .into_response();
             } else {
-                crate::matching::requirements(&req.text)
-            };
-            let questions = crate::matching::questions(&required, &req.title);
-            return Json(json!({"required":required,"preferred":preferred,"questions":questions}))
+                let detail = crate::matching::requirements_detail(&req.text);
+                let questions = crate::matching::questions(&detail.required, &req.title);
+                return Json(json!({
+                    "required": detail.required,
+                    "preferred": detail.preferred,
+                    "excluded": detail.excluded,
+                    "evidence": detail.evidence,
+                    "questions": questions
+                }))
                 .into_response();
+            }
         }
         "prompt" => {
             let mut question = String::new();
