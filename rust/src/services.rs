@@ -94,15 +94,50 @@ fn indian_location(location: &str) -> bool {
 }
 #[cfg(test)]
 mod tests {
-    use super::indian_location;
+    use super::{decode, indian_location};
+    use serde_json::json;
     #[test]
     fn board_locations_use_whole_words() {
         assert!(indian_location("Remote — India"));
         assert!(indian_location("Bengaluru / NCR"));
         assert!(!indian_location("Indianapolis, Indiana"));
     }
+    #[test]
+    fn decodes_ashby_jobs_and_secondary_locations() {
+        let rows = decode(
+            "ashby-sarvam",
+            "Sarvam AI",
+            json!({
+                "jobs": [
+                    {
+                        "id": "8b30dcf1-cfa4-46a8-b6be-eb67c314c094",
+                        "title": "AI Engineer",
+                        "location": "San Francisco",
+                        "secondaryLocations": [{"location": "Bengaluru, India"}],
+                        "workplaceType": "Hybrid",
+                        "isListed": true,
+                        "jobUrl": "https://jobs.ashbyhq.com/sarvam/8b30dcf1-cfa4-46a8-b6be-eb67c314c094",
+                        "publishedAt": "2026-12-21T10:58:29.159+00:00",
+                        "descriptionPlain": "Build production AI systems with Python, PyTorch, and distributed inference services in Bengaluru."
+                    },
+                    {
+                        "id": "00000000-0000-0000-0000-000000000000",
+                        "title": "Hidden Role",
+                        "location": "Bengaluru",
+                        "isListed": false,
+                        "jobUrl": "https://jobs.ashbyhq.com/sarvam/hidden",
+                        "descriptionPlain": "Should be ignored because isListed is false and must not show up."
+                    }
+                ]
+            }),
+        );
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["location"], "Bengaluru, India · hybrid");
+        assert_eq!(rows[0]["title"], "AI Engineer");
+    }
 }
 const BOARDS: &[(&str, &str)] = &[
+    // Greenhouse
     ("stripe", "Stripe"),
     ("coinbase", "Coinbase"),
     ("databricks", "Databricks"),
@@ -131,10 +166,54 @@ const BOARDS: &[(&str, &str)] = &[
     ("flexport", "Flexport"),
     ("toast", "Toast"),
     ("chargepoint", "ChargePoint"),
+    ("coupang", "Coupang"),
+    ("inmobi", "InMobi"),
+    ("smartsheet", "Smartsheet"),
+    ("highradius", "HighRadius"),
+    ("celonis", "Celonis"),
+    ("roblox", "Roblox"),
+    ("fivetran", "Fivetran"),
+    ("gleanwork", "Glean"),
+    ("glance", "Glance"),
+    ("sumologic", "Sumo Logic"),
+    ("anthropic", "Anthropic"),
+    ("druva", "Druva"),
+    ("commvault", "Commvault"),
+    ("datadog", "Datadog"),
+    ("samsara", "Samsara"),
+    ("singlestore", "SingleStore"),
+    ("yugabyte", "Yugabyte"),
+    ("agoda", "Agoda"),
+    ("launchdarkly", "LaunchDarkly"),
+    ("mixpanel", "Mixpanel"),
+    ("roku", "Roku"),
+    ("neo4j", "Neo4j"),
+    ("starburst", "Starburst"),
+    ("duolingo", "Duolingo"),
+    ("fastly", "Fastly"),
+    ("qualtrics", "Qualtrics"),
+    // Lever
     ("lever-meesho", "Meesho"),
     ("lever-dnb", "Dun & Bradstreet"),
     ("lever-nium", "Nium"),
     ("lever-saviynt", "Saviynt"),
+    ("lever-paytm", "Paytm"),
+    ("lever-hevodata", "Hevo Data"),
+    ("lever-mindtickle", "Mindtickle"),
+    ("lever-acceldata", "Acceldata"),
+    ("lever-cred", "CRED"),
+    ("lever-outreach", "Outreach"),
+    // Ashby
+    ("ashby-sarvam", "Sarvam AI"),
+    ("ashby-plane", "Plane"),
+    ("ashby-clickhouse", "ClickHouse"),
+    ("ashby-signoz", "SigNoz"),
+    ("ashby-elevenlabs", "ElevenLabs"),
+    ("ashby-atlan", "Atlan"),
+    ("ashby-harvey", "Harvey"),
+    ("ashby-temporal", "Temporal"),
+    ("ashby-notion", "Notion"),
+    ("ashby-zapier", "Zapier"),
 ];
 pub fn boards() -> Vec<(String, String)> {
     let mut out = BOARDS
@@ -164,13 +243,14 @@ static FEED: Mutex<Cache> = Mutex::const_new(None);
 #[cfg(not(target_family = "wasm"))]
 fn board_jobs(board: &str, company: &str) -> Vec<Value> {
     let out = vec![];
-    let lever = board.strip_prefix("lever-");
-    let url = if let Some(slug) = lever {
+    let url = if let Some(slug) = board.strip_prefix("ashby-") {
+        format!("https://api.ashbyhq.com/posting-api/job-board/{slug}")
+    } else if let Some(slug) = board.strip_prefix("lever-") {
         format!("https://api.lever.co/v0/postings/{slug}?mode=json")
     } else {
         format!("https://boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true")
     };
-    let Ok(mut r) = http(15).get(&url).call() else {
+    let Ok(mut r) = http(15).get(&url).header("User-Agent", "Koluvu/0.1").call() else {
         return out;
     };
     let Ok(data) = r
@@ -185,36 +265,70 @@ fn board_jobs(board: &str, company: &str) -> Vec<Value> {
 }
 pub fn decode(board: &str, company: &str, data: Value) -> Vec<Value> {
     let mut out = vec![];
-    let lever = board.strip_prefix("lever-");
-    let list = if lever.is_some() {
+    let is_a = board.starts_with("ashby-");
+    let is_l = board.starts_with("lever-");
+    let list = if is_l {
         &data
     } else {
         &data["jobs"]
     };
     for item in list.as_array().into_iter().flatten() {
-        let is_l = lever.is_some();
-        let raw = if is_l {
-            &item["categories"]["location"]
-        } else {
-            &item["location"]["name"]
-        };
-        let mut loc = raw.as_str().unwrap_or("").to_owned();
-        if !indian_location(&loc) {
+        if is_a && item["isListed"] == false {
             continue;
         }
-        if let Some(mode) = item["workplaceType"]
-            .as_str()
-            .filter(|s| matches!(*s, "remote" | "hybrid" | "onsite"))
-        {
+        let mut loc = if is_a {
+            let primary = item["location"].as_str().unwrap_or("");
+            if indian_location(primary) {
+                primary.to_owned()
+            } else {
+                let sec = item["secondaryLocations"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|s| s["location"].as_str())
+                    .find(|l| indian_location(l))
+                    .unwrap_or("");
+                sec.to_owned()
+            }
+        } else if is_l {
+            item["categories"]["location"]
+                .as_str()
+                .unwrap_or("")
+                .to_owned()
+        } else {
+            item["location"]["name"].as_str().unwrap_or("").to_owned()
+        };
+        if loc.is_empty() || !indian_location(&loc) {
+            continue;
+        }
+        if let Some(mode) = item["workplaceType"].as_str().and_then(|s| match s.to_lowercase().as_str() {
+            "remote" => Some("remote"),
+            "hybrid" => Some("hybrid"),
+            "onsite" => Some("onsite"),
+            _ => None,
+        }) {
             loc.push_str(&format!(" · {mode}"))
         }
-        let link = item[if is_l { "hostedUrl" } else { "absolute_url" }]
-            .as_str()
-            .unwrap_or("");
+        let link = item[if is_a {
+            "jobUrl"
+        } else if is_l {
+            "hostedUrl"
+        } else {
+            "absolute_url"
+        }]
+        .as_str()
+        .unwrap_or("");
         if !link.starts_with("https://") {
             continue;
         }
-        let mut body = if is_l {
+        let mut body = if is_a {
+            item["descriptionPlain"]
+                .as_str()
+                .filter(|s| !s.trim().is_empty())
+                .or_else(|| item["descriptionHtml"].as_str())
+                .unwrap_or("")
+                .to_string()
+        } else if is_l {
             let mut v = item["descriptionPlain"].as_str().unwrap_or("").to_string();
             for part in item["lists"].as_array().into_iter().flatten() {
                 v.push_str(&format!(
@@ -240,7 +354,9 @@ pub fn decode(board: &str, company: &str, data: Value) -> Vec<Value> {
         if desc.len() < 35 {
             continue;
         }
-        let updated = if is_l {
+        let updated = if is_a {
+            item["publishedAt"].as_str().unwrap_or("").to_string()
+        } else if is_l {
             item["createdAt"]
                 .as_i64()
                 .and_then(|v| time::OffsetDateTime::from_unix_timestamp(v / 1000).ok())
@@ -264,13 +380,13 @@ pub async fn listings() -> Vec<Value> {
     let mut cache = FEED.lock().await;
     if cache
         .as_ref()
-        .is_none_or(|(ts, _)| ts.elapsed().as_secs() >= 900)
+        .is_none_or(|(ts, _)| ts.elapsed().as_secs() >= 600)
     {
         let mut rows = vec![];
         let mut fetches = tokio::task::JoinSet::new();
         let mut sources = boards().into_iter();
         loop {
-            while fetches.len() < 9 {
+            while fetches.len() < 12 {
                 let Some((key, name)) = sources.next() else {
                     break;
                 };

@@ -63,7 +63,7 @@ async function portfolio(call, raw, crawl) {
 let loadedUntil = 0, loadedJobs = [];
 async function loadJobs(call, boards) {
   if (loadedUntil > Date.now()) return loadedJobs;
-  const cache = await record('boards');
+  const cache = await record('boards-v2');
   if (cache && cache.until > Date.now()) {
     call(6, cache.rows);
     loadedUntil = cache.until;
@@ -72,12 +72,14 @@ async function loadJobs(call, boards) {
   }
   const queue = boards.slice(), rows = [];
   const india = /\b(india|hyderabad|bengaluru|bangalore|pune|chennai|mumbai|delhi|gurugram|gurgaon|noida|kolkata|ahmedabad|kochi|jaipur)\b/i;
-  const deadline = Date.now() + 22000;
+  const deadline = Date.now() + 35000;
   async function collect() {
     while (queue.length && Date.now() < deadline) {
       const [key, name] = queue.shift();
+      const ashby = key.startsWith('ashby-');
       const lever = key.startsWith('lever-');
-      const url = lever ? 'https://api.lever.co/v0/postings/' + key.slice(6) + '?mode=json'
+      const url = ashby ? 'https://api.ashbyhq.com/posting-api/job-board/' + key.slice(6)
+        : lever ? 'https://api.lever.co/v0/postings/' + key.slice(6) + '?mode=json'
         : 'https://boards-api.greenhouse.io/v1/boards/' + key + '/jobs?content=true';
       const text = await download(url, 40000000, Math.min(deadline - Date.now(), 9000));
       if (!text) continue;
@@ -85,11 +87,18 @@ async function loadJobs(call, boards) {
       try { data = JSON.parse(text); } catch { continue; }
       const posts = lever ? data : data?.jobs;
       if (!Array.isArray(posts)) continue;
-      const selected = posts.filter(r => india.test(lever ? r.categories?.location : r.location?.name));
+      const selected = posts.filter(r => {
+        if (ashby) {
+          if (r.isListed === false) return false;
+          const locs = [r.location || ''].concat((r.secondaryLocations || []).map(s => s?.location || ''));
+          return india.test(locs.join(' '));
+        }
+        return india.test(lever ? r.categories?.location : r.location?.name);
+      });
       if (selected.length) rows.push(...call(5, [key, name, lever ? selected : {jobs:selected}]));
     }
   }
-  await Promise.all(Array.from({length: 6}, collect));
+  await Promise.all(Array.from({length: 10}, collect));
   rows.sort((a,b) => String(b.updated).localeCompare(String(a.updated)) || a.url.localeCompare(b.url));
   const seen = new Set();
   const jobs = rows.filter(j => {
@@ -98,10 +107,10 @@ async function loadJobs(call, boards) {
     seen.add(key);
     return true;
   });
-  loadedUntil = Date.now() + (jobs.length ? 900000 : 30000);
+  loadedUntil = Date.now() + (jobs.length ? 600000 : 30000);
   call(6, jobs);
   if (jobs.length) {
-    try { await record('boards', {until:loadedUntil, rows:jobs}); }
+    try { await record('boards-v2', {until:loadedUntil, rows:jobs}); }
     catch { /* a full cache must not prevent live matches */ }
   }
   loadedJobs=jobs;

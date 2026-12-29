@@ -53,7 +53,7 @@ function formatPage(html,path,hasDeviceData,signedIn) {
     .replace(/(<div class="auth-main">)/, '$1' + privacy)
     .replace(/(<main id="main"[^>]*>)/, (match) => html.includes('class="legal-') ? match + privacy : match)
     .replaceAll('Server-rendered in Rust. No browser framework.', 'Rust · WebAssembly · Local review')
-    .replaceAll('While the local server runs, Twinny checks employer boards every 15 minutes.', 'While your workspace is open, Twinny checks employer boards every 15 minutes.')
+    .replaceAll('While the local server runs, Twinny checks employer boards every 15 minutes.', 'While your workspace is open, Twinny checks employer boards every 10 minutes.')
     .replaceAll('on this server', device?'in this browser':'on Koluvu')
     .replaceAll('on this installation', device?'in this browser':'on Koluvu')
     .replaceAll('in this installation', device?'in this browser':'on Koluvu')

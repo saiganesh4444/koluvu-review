@@ -113,7 +113,7 @@
         body:JSON.stringify({action:'refresh-browser'})}).catch(() => {});
   };
   setTimeout(tick, 5000);
-  setInterval(tick, 900000);
+  setInterval(tick, 600000);
   document.addEventListener('visibilitychange', tick);
   window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 })();
