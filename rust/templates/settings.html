@@ -1,0 +1,213 @@
+{% extends "dashboard_base.html" %}
+{% block dash %}
+<div class="dash-head">
+  <div>
+    <h1 class="dash-title">Settings</h1>
+    <p class="dash-lede">Your account, plan, emails and password. You are in control of all four.</p>
+  </div>
+  <div class="dash-head-actions">
+    <form method="post" action="/signout" class="inline-form"><button class="btn btn-line" type="submit">Log out</button></form>
+  </div>
+</div>
+
+{% if integrations.mail and not email_verified %}<section class="dash-card"><h2 class="dash-h">Verify {{user.email}}</h2>
+<p>Confirm your address for email alerts and connected employer applications.</p>
+<form method="post" action="/verify-email"><button class="btn btn-line">Request code</button></form>
+<form method="post" action="/verify-email"><label>Verification code<input required name="code" autocomplete="one-time-code"></label><button class="btn btn-ink">Confirm email</button></form>
+</section>{% endif %}<div class="settings-grid">
+  <section class="dash-card plan-card" aria-labelledby="plan-h">
+    <h2 class="dash-h" id="plan-h">Plan</h2>
+    {% if integrations.billing %}
+<p>Current plan · {{plan}}</p>
+<form method="post" action="/dashboard/settings/plan" data-billing>
+{% if plan!="pro" %}<button class="btn btn-ink" name="action" value="upgrade">Review Stripe checkout</button>{% else %}<button class="btn btn-line" name="action" value="portal">Manage subscription</button>{% endif %}
+<button class="k-link" name="action" value="sync">Refresh subscription</button></form>
+<script type="module" src="/assets/billing.js"></script>
+{% elif not demo %}<p>Current plan · {{plan}}. Payments are not connected.</p>
+{% elif plan == "pro" %}
+    <p class="dash-small dash-small-top"><span class="mini-pill mini-pill-on">Koluvu Pro</span> Demo plan · No payments or invoices.</p>
+    <form method="post" action="/dashboard/settings/plan"><input type="hidden" name="action" value="cancel"><button class="btn btn-line btn-sm" type="submit">Switch to Free</button></form>
+    {% else %}
+    <p class="dash-small dash-small-top"><span class="mini-pill">Free plan</span> Active · ₹0/month. Twinny, matches, tracker, resumes and cover letters cost nothing.</p>
+    <form method="post" action="/dashboard/settings/plan"><input type="hidden" name="action" value="upgrade"><button class="btn btn-verm btn-sm" type="submit">Upgrade to Pro · ₹499/month</button></form>
+    <p class="field-hint">Demo build: no payment is taken. The plan switch is saved on your account only.</p>
+    {% endif %}
+  </section>
+
+  <section class="dash-card" aria-labelledby="acc-h">
+    <h2 class="dash-h" id="acc-h">Account</h2>
+    <form method="post" action="/dashboard/settings/account" novalidate>
+      <div class="field">
+        <label for="sa-name">Full name</label>
+        <input id="sa-name" name="name" type="text" autocomplete="name" maxlength="80" value="{{ account_values.name }}"{% if account_errors.name %} aria-invalid="true" aria-describedby="sa-name-err"{% endif %}>
+        {% if account_errors.name %}<p class="field-error" id="sa-name-err" role="alert">{{ account_errors.name }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="sa-email">Email address</label>
+        <input id="sa-email" name="email" type="email" autocomplete="email" value="{{ account_values.email }}" aria-describedby="sa-email-hint{% if account_errors.email %} sa-email-err{% endif %}"{% if account_errors.email %} aria-invalid="true"{% endif %}>
+        <p class="field-hint" id="sa-email-hint">This is the address you sign in with. The current one is <strong>{{ account_email }}</strong>.</p>
+        {% if account_errors.email %}<p class="field-error" id="sa-email-err" role="alert">{{ account_errors.email }}</p>{% endif %}
+      </div>
+      <button class="btn btn-ink" type="submit">Save account details</button>
+    </form>
+    <p class="dash-small">Member since {{ member_since }}.</p>
+  </section>
+
+  <section class="dash-card" aria-labelledby="prefs-h">
+    <h2 class="dash-h" id="prefs-h">Emails from Koluvu</h2>
+    <p class="dash-small dash-small-top">{% if integrations.mail %}Job alerts, recruiter activity and reminders can reach your email. Enable job alerts in Twinny preferences too.{% else %}Preferences are saved locally. Email delivery is disabled here. Check your Twinny inbox for updates.{% endif %}</p>
+    <form method="post" action="/dashboard/settings/notifications">
+      <div class="switch-col">
+        <label class="switch-line" for="pf-digest">
+          <input id="pf-digest" name="job_digest" type="checkbox" value="on"{% if prefs.job_digest %} checked{% endif %}>
+          <span><strong>New job alerts</strong><em>When Twinny finds new roles above your saved threshold.</em></span>
+        </label>
+        <label class="switch-line" for="pf-reminders">
+          <input id="pf-reminders" name="reminders" type="checkbox" value="on"{% if prefs.reminders %} checked{% endif %}>
+          <span><strong>Twinny reminders</strong><em>A daily reminder while work questions are waiting.</em></span>
+        </label>
+        <label class="switch-line" for="pf-employers">
+          <input id="pf-employers" name="employer_offers" type="checkbox" value="on"{% if prefs.employer_offers %} checked{% endif %}>
+          <span><strong>Employer messages</strong><em>When a hiring team asks Scout to introduce you. Only for topics you share.</em></span>
+        </label>
+        <label class="switch-line" for="pf-recruiters">
+          <input id="pf-recruiters" name="recruiter_messages" type="checkbox" value="on"{% if prefs.recruiter_messages %} checked{% endif %}>
+          <span><strong>Recruiter message alerts</strong><em>When someone asks your published Twinny a question.</em></span>
+        </label>
+        <label class="switch-line" for="pf-interviews">
+          <input id="pf-interviews" name="interview_invites" type="checkbox" value="on"{% if prefs.interview_invites %} checked{% endif %}>
+          <span><strong>Screening invitations</strong><em>When a Scout introduction is waiting for approval.</em></span>
+        </label>
+        <label class="switch-line" for="pf-product">
+          <input id="pf-product" name="product_updates" type="checkbox" value="on"{% if prefs.product_updates %} checked{% endif %}>
+          <span><strong>Product updates</strong><em>Preference saved for future announcements.</em></span>
+        </label>
+      </div>
+      <button class="btn btn-ink" type="submit">Save email preferences</button>
+    </form>
+  </section>
+
+  <section class="dash-card" aria-labelledby="career-h">
+    <h2 class="dash-h" id="career-h">Career profile (for auto-apply)</h2>
+    <p class="dash-small dash-small-top">These details are used when the auto-apply agent fills career-site forms for you. Keep them accurate.</p>
+    <form method="post" action="/dashboard/settings/career" novalidate>
+      <div class="field-row">
+        <div class="field">
+          <label for="cp-phone">Phone number</label>
+          <input id="cp-phone" name="phone" type="tel" inputmode="tel" value="{{ career.phone }}">
+        </div>
+        <div class="field">
+          <label for="cp-city">City</label>
+          <input id="cp-city" name="city" type="text" value="{{ career.city }}">
+        </div>
+      </div>
+      <div class="field">
+        <label for="cp-address">Address</label>
+        <input id="cp-address" name="address" type="text" value="{{ career.address }}">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="cp-education">Education</label>
+          <input id="cp-education" name="education" type="text" placeholder="B.Tech CSE, 2023" value="{{ career.education }}">
+        </div>
+        <div class="field">
+          <label for="cp-exp">Years of experience</label>
+          <input id="cp-exp" name="experience_years" type="text" placeholder="2" value="{{ career.experience_years }}">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="cp-company">Current company</label>
+          <input id="cp-company" name="current_company" type="text" value="{{ career.current_company }}">
+        </div>
+        <div class="field">
+          <label for="cp-role">Current role</label>
+          <input id="cp-role" name="current_role" type="text" value="{{ career.current_role }}">
+        </div>
+      </div>
+      <div class="field">
+        <label for="cp-skills">Skills (comma separated)</label>
+        <input id="cp-skills" name="skills" type="text" value="{{ career.skills }}">
+      </div>
+      <div class="field">
+        <label for="cp-headline">Resume headline</label>
+        <input id="cp-headline" name="resume_headline" type="text" value="{{ career.resume_headline }}">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="cp-notice">Notice period</label>
+          <input id="cp-notice" name="notice_period" type="text" placeholder="30 days" value="{{ career.notice_period }}">
+        </div>
+        <div class="field">
+          <label for="cp-ctc">Expected CTC</label>
+          <input id="cp-ctc" name="expected_ctc" type="text" placeholder="12 LPA" value="{{ career.expected_ctc }}">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="cp-linkedin">LinkedIn</label>
+          <input id="cp-linkedin" name="linkedin" type="url" value="{{ career.linkedin }}">
+        </div>
+        <div class="field">
+          <label for="cp-github">GitHub</label>
+          <input id="cp-github" name="github" type="url" value="{{ career.github }}">
+        </div>
+      </div>
+      <div class="field">
+        <label for="cp-portfolio">Portfolio</label>
+        <input id="cp-portfolio" name="portfolio" type="url" value="{{ career.portfolio }}">
+      </div>
+      <div class="field">
+        <label for="cp-workauth">Work authorisation</label>
+        <select id="cp-workauth" name="work_auth">
+          <option value=""{% if career.work_auth == "" %} selected{% endif %}>Not specified</option>
+          <option value="authorized"{% if career.work_auth == "authorized" %} selected{% endif %}>Authorized to work</option>
+          <option value="need_sponsorship"{% if career.work_auth == "need_sponsorship" %} selected{% endif %}>Need sponsorship</option>
+          <option value="student"{% if career.work_auth == "student" %} selected{% endif %}>Student visa</option>
+        </select>
+      </div>
+      <label class="check-line" for="cp-relocate"><input id="cp-relocate" name="willing_relocate" type="checkbox" value="on"{% if career.willing_relocate %} checked{% endif %}> <span>Willing to relocate</span></label>
+      <button class="btn btn-ink" type="submit">Save career profile</button>
+    </form>
+    <p class="dash-small dash-small-top"><a class="text-link" href="/dashboard/settings/career/export">Export dossier (JSON)</a></p>
+  </section>
+
+  <section class="dash-card" aria-labelledby="pw-h">
+    <h2 class="dash-h" id="pw-h">Password</h2>
+    <form method="post" action="/dashboard/settings/password" novalidate>
+      <div class="field">
+        <label for="pw-current">Current password</label>
+        <input id="pw-current" name="current" type="password" autocomplete="current-password"{% if password_errors.current %} aria-invalid="true" aria-describedby="pw-current-err"{% endif %}>
+        {% if password_errors.current %}<p class="field-error" id="pw-current-err" role="alert">{{ password_errors.current }}</p>{% endif %}
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="pw-new">New password</label>
+          <input id="pw-new" name="new" type="password" autocomplete="new-password" aria-describedby="pw-new-hint{% if password_errors.new %} pw-new-err{% endif %}"{% if password_errors.new %} aria-invalid="true"{% endif %}>
+          {% if password_errors.new %}<p class="field-error" id="pw-new-err" role="alert">{{ password_errors.new }}</p>{% endif %}
+        </div>
+        <div class="field">
+          <label for="pw-confirm">New password again</label>
+          <input id="pw-confirm" name="confirm" type="password" autocomplete="new-password"{% if password_errors.confirm %} aria-invalid="true" aria-describedby="pw-confirm-err"{% endif %}>
+          {% if password_errors.confirm %}<p class="field-error" id="pw-confirm-err" role="alert">{{ password_errors.confirm }}</p>{% endif %}
+        </div>
+      </div>
+      <p class="field-hint" id="pw-new-hint">At least 8 characters, different from your current password.</p>
+      <button class="btn btn-ink" type="submit">Change password</button>
+    </form>
+  </section>
+
+  <section class="dash-card danger-card" aria-labelledby="del-h">
+    <h2 class="dash-h" id="del-h">Delete account</h2>
+    <p class="dash-small dash-small-top">This removes your account, Twinny, saved resumes, tracker and job history. It cannot be undone. If you only want to hide your Twinny, unpublish it from the Twinny page instead.</p>
+    {% if delete_error %}<div class="form-alert" role="alert">{{ delete_error }}</div>{% endif %}
+    <form method="post" action="/dashboard/settings/delete" novalidate>
+      <div class="field">
+        <label for="del-confirm">Type DELETE to confirm</label>
+        <input id="del-confirm" name="confirm" type="text" autocomplete="off" autocapitalize="characters" placeholder="DELETE"{% if delete_error %} aria-invalid="true"{% endif %}>
+      </div>
+      <button class="btn btn-danger" type="submit">Delete my account</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

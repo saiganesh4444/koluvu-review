@@ -1,0 +1,36 @@
+<nav class="k-bottom" aria-label="Shortcuts">
+ {% for dest, label, icon in [('/','Home','Home'),('/live','Jobs','BriefcaseBusiness'),('/twinny','Twinny','Bot'),('/dashboard/tracker','Tracker','ClipboardList')] %}
+ {% if dest == '/twinny' %}<button class="k-fab" aria-label="Ask Twinny" data-ask><img src="/assets/img/twinny-mini.webp" width="40" height="40" alt=""><span>Ask</span></button>{% endif %}
+ <a href="{{dest}}" {% if path == dest %}aria-current="page"{% endif %}><i data-icon="{{icon}}"></i>{{label}}</a>
+ {% endfor %}
+</nav>
+<button class="k-fab k-desktop" aria-label="Ask Twinny" data-ask><img src="/assets/img/twinny-mini.webp" width="58" height="58" alt=""><span>Ask Twinny</span></button>
+<dialog role="dialog" id="assistant" class="kx" aria-labelledby="chat-title">
+ <div class="k-row"><h2 id="chat-title">Ask Twinny</h2><button data-close class="k-icon" aria-label="Close assistant"><i data-icon="X"></i></button></div>
+ <div class="k-face">{% include "partials/robot.html" %}<div class="k-wave" aria-hidden="true">{% for i in range(15) %}<b></b>{% endfor %}</div><span id="voice-status" role="status">Ready</span></div>
+ <div id="thread" role="log" aria-live="polite"></div>
+ <div class="k-row k-prompts"><button data-prompt="Find jobs that match my skills">Find jobs</button><button data-prompt="Prepare me for an interview">Practise</button><button data-prompt="Help me improve my resume">Résumé</button></div>
+ <form id="chat" class="k-row">
+ <button type="button" data-mic="chat-text" class="k-icon" aria-label="Speak to Twinny"><i data-icon="Mic"></i></button>
+ <input id="chat-text" maxlength="600" placeholder="Ask about your next step…" required aria-label="Message Twinny" autocomplete="off">
+ <button class="k-icon k-solid" aria-label="Send"><i data-icon="Send"></i></button>
+ </form>
+ <div class="k-row"><label class="k-note"><input type="checkbox" id="read-replies"> <span id="read-label">Play recorded tips</span></label><button data-stop class="k-link">Stop audio</button><button id="clear-chat" class="k-link">Clear</button></div>
+ <p class="k-note" id="chat-info">Review replies before using them. Microphone input is optional.</p>
+</dialog>
+<dialog role="dialog" id="tour" class="kx" aria-labelledby="tour-title">
+ <div class="k-row"><h2 id="tour-title">Meet Twinny</h2><button class="k-icon" data-close aria-label="Close tour"><i data-icon="X"></i></button></div>
+ <div class="k-scene"><div class="k-face">{% include "partials/robot.html" %}</div><div id="chapters"></div></div>
+ <p id="caption"></p>
+ <div class="k-row k-time"><span>0:00</span><input aria-label="Tour position" type="range" value="0" min="0" max="34.14" step="0.01">0:34</div>
+ <div class="k-row k-controls">
+ <select aria-label="Playback speed"><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+ <button id="prev" class="k-icon" aria-label="Previous chapter"><i data-icon="SkipBack"></i></button>
+ <button id="go" class="k-icon k-solid" aria-label="Play tour"><i data-icon="Play"></i></button>
+ <button id="next" class="k-icon" aria-label="Next chapter"><i data-icon="SkipForward"></i></button>
+ <button id="mute" class="k-icon" aria-label="Mute"><i data-icon="Volume2"></i></button>
+ </div>
+ <details><summary>Full transcript</summary><div id="transcript"></div></details>
+ <a class="k-link" id="tour-link" href="/twinny">Open Twinny ↗</a>
+</dialog>
+<div id="k-status" role="status" hidden></div>

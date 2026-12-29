@@ -1,0 +1,339 @@
+{% extends "dashboard_base.html" %}
+{% block dash %}
+<div class="dash-head">
+  <div>
+    <h1 class="dash-title">Your Twinny</h1>
+    <p class="dash-lede">Your profile powers matching. Publishing shows your name and shared details to anyone with the link. Scout introductions have separate controls.</p>
+  </div>
+  <div class="dash-head-actions">
+    {% if tw_published %}<a class="btn btn-line" href="{{ public_href }}">View public Twinny</a>{% endif %}
+    <a class="btn btn-ink" href="/dashboard/twinny">Teach Twinny &amp; inbox</a>
+    <a class="btn btn-line" href="#try">Try your Twinny</a>
+  </div>
+</div>
+
+{% if error %}
+<div class="form-alert" role="alert">{{ error }}</div>
+{% endif %}
+
+<section class="publish-card" aria-labelledby="pub-h">
+  <div class="publish-main">
+    <h2 class="dash-h" id="pub-h">Visibility</h2>
+    <p class="publish-state">
+      {% if tw_published %}<span class="mini-pill mini-pill-on">Public</span> Your Twinny is live at <code>/twinny/{{ tw_slug }}</code>. Employers can find it, and the page is kept out of search engines.
+      {% else %}<span class="mini-pill">Private</span> Only you can open your Twinny. Publish it when you are happy with what the privacy switches show.{% endif %}
+    </p>
+    <div class="meter meter-wide" role="img" aria-label="Twinny {{ tw_completion }} percent complete"><span style="width: {{ tw_completion }}%"></span></div>
+    <p class="dash-small">{{ tw_completion }}% complete. You need at least 60% (headline, city, target role, summary and skills) to publish.</p>
+  </div>
+  <form method="post" action="/dashboard/profile/publish">
+    {% if tw_published %}
+    <input type="hidden" name="publish" value="0">
+    <button class="btn btn-line" type="submit">Make private</button>
+    {% else %}
+    <input type="hidden" name="publish" value="1">
+    <button class="btn btn-verm" type="submit">Publish Twinny</button>
+    {% endif %}
+  </form>
+</section>
+
+<section class="dash-card link-card" aria-labelledby="link-h">
+  <div class="dash-card-head">
+    <h2 class="dash-h" id="link-h">Your Twinny link</h2>
+    <span class="mini-pill">/twinny/{{ tw_slug }}</span>
+  </div>
+  <details class="add-card add-card-flat">
+    <summary>Change link</summary>
+    <form method="post" action="/dashboard/profile/link" class="form-card form-card-flat">
+      <div class="field">
+        <label for="tw-slug">New link name</label>
+        <input id="tw-slug" name="slug" type="text" value="{{ tw_slug }}" maxlength="40" pattern="[a-z0-9-]{3,40}" aria-describedby="tw-slug-hint" autocomplete="off">
+        <p class="field-hint" id="tw-slug-hint">3 to 40 lowercase letters, numbers or hyphens. The old link stops working.</p>
+      </div>
+      <button class="btn btn-ink btn-sm" type="submit">Save new link</button>
+    </form>
+  </details>
+</section>
+
+<section class="dash-sec try-sec" id="try" aria-labelledby="try-h">
+  <h2 class="dash-h" id="try-h">Try your Twinny</h2>
+  <p class="dash-small">Ask what a recruiter would ask. Answers use only the topics you share, and Twinny keeps hidden topics private.</p>
+  <div class="ask-demo try-ask" data-ask data-slug="{{ tw_slug }}">
+    <div class="ask-log" data-ask-log aria-live="polite">
+      <div class="ask-msg ask-a"><span class="ask-who">Twinny</span><p>{% if values.greeting %}{{ values.greeting }}{% else %}Hello. Ask me about skills, experience, notice period, pay or location.{% endif %}</p></div>
+    </div>
+    <form class="ask-form" data-ask-form>
+      <label class="sr-only" for="try-ask-input">Ask your Twinny a question</label>
+      <input id="try-ask-input" name="question" type="text" maxlength="300" placeholder="e.g. What is their notice period?" autocomplete="off">
+      <button class="btn btn-verm" type="submit">Ask</button>
+    </form>
+    <div class="ask-chips" aria-label="Sample questions">
+      <button class="chip" type="button" data-q="Tell me about a project">Project story?</button>
+      <button class="chip" type="button" data-q="What are their skills?">Skills?</button>
+      <button class="chip" type="button" data-q="What is their notice period?">Notice period?</button>
+      <button class="chip" type="button" data-q="Where have they worked?">Experience?</button>
+      <button class="chip" type="button" data-q="What pay do they expect?">Expected pay?</button>
+    </div>
+  </div>
+</section>
+
+<section class="dash-sec" aria-labelledby="know-h">
+  <h2 class="dash-h" id="know-h">Knowledge</h2>
+  <p class="dash-small">Completed stories can appear when you share work history. To use a private note in answers, approve a copy in Teach Twinny.</p>
+  <div class="know-grid">
+    <section class="dash-card" aria-labelledby="stories-h">
+      <div class="dash-card-head"><h3 class="dash-h" id="stories-h">Stories ({{ stories|length }})</h3></div>
+      {% if stories %}
+      <ul class="know-list">
+        {% for s in stories %}
+        <li>
+          <strong>{{ s.title }}</strong>{% if s.done %} <span class="mini-pill mini-pill-on">Complete</span>{% else %} <span class="mini-pill">Draft</span>{% endif %}
+          {% if s.situation %}<p><b>Problem:</b> {{ s.situation }}</p>{% endif %}
+          {% if s.result %}<p><b>Outcome:</b> {{ s.result }}</p>{% endif %}
+          <form method="post" action="/dashboard/profile/knowledge" class="inline-form"><input type="hidden" name="kind" value="story"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{{ s.id }}"><button class="mini-link mini-link-danger" type="submit">Remove</button></form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="dash-small">No stories yet. A story is one project told as problem, outcome and trade-off.</p>{% endif %}
+      <details class="add-card add-card-flat"><summary>Tell a story</summary>
+        <form method="post" action="/dashboard/profile/knowledge" class="form-card form-card-flat">
+          <input type="hidden" name="kind" value="story"><input type="hidden" name="action" value="add">
+          <div class="field"><label for="st-title">Story title</label><input id="st-title" name="title" type="text" maxlength="90" placeholder="e.g. Booking flow rebuild" required></div>
+          <div class="field"><label for="st-sit">The problem</label><textarea id="st-sit" name="situation" rows="2" maxlength="600" placeholder="What was hard or broken?"></textarea></div>
+          <div class="field"><label for="st-res">The outcome</label><textarea id="st-res" name="result" rows="2" maxlength="600" placeholder="What changed, with numbers if you have them"></textarea></div>
+          <div class="field"><label for="st-tr">The trade-off <span class="optional">Optional</span></label><input id="st-tr" name="tradeoff" type="text" maxlength="400" placeholder="What did you give up?"></div>
+          <button class="btn btn-ink btn-sm" type="submit">Add story</button>
+        </form>
+      </details>
+    </section>
+
+    <section class="dash-card" aria-labelledby="notes-h">
+      <div class="dash-card-head"><h3 class="dash-h" id="notes-h">Notes ({{ notes|length }})</h3></div>
+      {% if notes %}
+      <ul class="know-list">
+        {% for n in notes %}
+        <li><strong>{{ n.title }}</strong><p>{{ n.body }}</p>
+          <form method="post" action="/dashboard/profile/knowledge" class="inline-form"><input type="hidden" name="kind" value="note"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{{ n.id }}"><button class="mini-link mini-link-danger" type="submit">Remove</button></form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="dash-small">No notes yet. Keep short facts your Twinny should know, like a portfolio walkthrough.</p>{% endif %}
+      <details class="add-card add-card-flat"><summary>Add a note</summary>
+        <form method="post" action="/dashboard/profile/knowledge" class="form-card form-card-flat">
+          <input type="hidden" name="kind" value="note"><input type="hidden" name="action" value="add">
+          <div class="field"><label for="no-title">Title</label><input id="no-title" name="title" type="text" maxlength="90" required></div>
+          <div class="field"><label for="no-body">Note</label><textarea id="no-body" name="body" rows="3" maxlength="1000" required></textarea></div>
+          <button class="btn btn-ink btn-sm" type="submit">Add note</button>
+        </form>
+      </details>
+    </section>
+
+    <section class="dash-card" aria-labelledby="kl-h">
+      <div class="dash-card-head"><h3 class="dash-h" id="kl-h">Links ({{ klinks|length }})</h3></div>
+      {% if klinks %}
+      <ul class="know-list">
+        {% for l in klinks %}
+        <li><a class="text-link" href="{{ l.url }}" rel="nofollow noopener" target="_blank">{{ l.label }}</a>
+          <form method="post" action="/dashboard/profile/knowledge" class="inline-form"><input type="hidden" name="kind" value="link"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{{ l.id }}"><button class="mini-link mini-link-danger" type="submit">Remove</button></form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="dash-small">No extra links yet. Add a GitHub repo, a case study or a talk.</p>{% endif %}
+      <details class="add-card add-card-flat"><summary>Add a link</summary>
+        <form method="post" action="/dashboard/profile/knowledge" class="form-card form-card-flat">
+          <input type="hidden" name="kind" value="link"><input type="hidden" name="action" value="add">
+          <div class="field"><label for="lk-label">Label</label><input id="lk-label" name="label" type="text" maxlength="60" placeholder="e.g. Portfolio case study" required></div>
+          <div class="field"><label for="lk-url">Link</label><input id="lk-url" name="url" type="url" maxlength="300" placeholder="https://" required></div>
+          <button class="btn btn-ink btn-sm" type="submit">Add link</button>
+        </form>
+      </details>
+    </section>
+  </div>
+</section>
+
+<section class="dash-sec" aria-labelledby="conv-h">
+  <h2 class="dash-h" id="conv-h">Conversations ({{ conversations|length }})</h2>
+  <p class="dash-small">Questions visitors asked your public Twinny. Only the shared topics are answered.</p>
+  {% if conversations %}
+  <ul class="conv-list">
+    {% for c in conversations %}
+    <li><p class="conv-q"><strong>Q:</strong> {{ c.question }} <span class="muted">· {{ c.when }}</span></p><p class="conv-a"><strong>A:</strong> {{ c.answer }}</p></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="dash-small">No one has asked your Twinny a question yet.</p>
+  {% endif %}
+</section>
+
+<form class="profile-form" method="post" action="/dashboard/profile" novalidate>
+  <fieldset class="form-set">
+    <legend>The basics</legend>
+    <div class="field">
+      <label for="p-headline">Headline</label>
+      <input id="p-headline" name="headline" type="text" maxlength="90" value="{{ values.headline }}" placeholder="e.g. Frontend Engineer · React, TypeScript, accessibility" aria-describedby="p-headline-hint">
+      <p class="field-hint" id="p-headline-hint">One line, like a poster title. Up to 90 characters.</p>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="p-target">Target role</label>
+        <input id="p-target" name="target_role" type="text" maxlength="80" value="{{ values.target_role }}" placeholder="e.g. Frontend Engineer">
+      </div>
+      <div class="field">
+        <label for="p-city">City</label>
+        <select id="p-city" name="city">
+          <option value="">Choose your city…</option>
+          {% for c in city_options %}<option value="{{ c.slug }}"{% if values.city == c.slug %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="p-band">Experience band</label>
+        <select id="p-band" name="exp_band">
+          {% for b in bands %}<option value="{{ b.key }}"{% if values.exp_band == b.key %} selected{% endif %}>{{ b.label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="p-mode">Preferred work mode</label>
+        <select id="p-mode" name="work_mode">
+          {% for m in work_modes %}<option value="{{ m.key }}"{% if values.work_mode == m.key %} selected{% endif %}>{{ m.label }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="form-set">
+    <legend>Your summary</legend>
+    <div class="field">
+      <label for="p-summary">In your own words</label>
+      <textarea id="p-summary" name="summary" rows="5" maxlength="1000" placeholder="What do you do, what are you good at, and what do you want next? Two to four plain sentences work best." aria-describedby="p-summary-hint">{{ values.summary }}</textarea>
+      <p class="field-hint" id="p-summary-hint">Up to 1,000 characters. Skip “hardworking team player”; say what you actually shipped.</p>
+    </div>
+    <div class="field">
+      <label for="p-skills">Skills</label>
+      <input id="p-skills" name="skills" type="text" value="{{ values.skills }}" placeholder="React, TypeScript, CSS, Accessibility, Figma" aria-describedby="p-skills-hint">
+      <p class="field-hint" id="p-skills-hint">Separate with commas. Use the same words job posts use. Matches compare these with the skills each role asks for.</p>
+    </div>
+  </fieldset>
+
+  <fieldset class="form-set">
+    <legend>Experience and education</legend>
+    <div class="field">
+      <label for="p-exp">Experience</label>
+      <textarea id="p-exp" name="exp_text" rows="6" placeholder="Frontend Engineer | Nilgiri Health | Mar 2024 – Present | Rebuilt the booking flow and raised completed bookings by 18%." aria-describedby="p-exp-hint">{{ values.exp_text }}</textarea>
+      <p class="field-hint" id="p-exp-hint">One role per line, four parts split by the <code>|</code> symbol: <strong>Role | Company | Period | What you did</strong>. Up to six lines. Hidden from visitors if you switch off work history below.</p>
+    </div>
+    <div class="field">
+      <label for="p-edu">Education</label>
+      <input id="p-edu" name="education" type="text" maxlength="160" value="{{ values.education }}" placeholder="e.g. B.E. Computer Science, Osmania University, 2023">
+    </div>
+  </fieldset>
+
+  <fieldset class="form-set">
+    <legend>Links</legend>
+    <div class="field-row field-row-3">
+      <div class="field">
+        <label for="p-linkedin">LinkedIn</label>
+        <input id="p-linkedin" name="linkedin" type="url" maxlength="220" value="{{ values.linkedin }}" placeholder="https://linkedin.com/in/…">
+      </div>
+      <div class="field">
+        <label for="p-github">GitHub</label>
+        <input id="p-github" name="github" type="url" maxlength="220" value="{{ values.github }}" placeholder="https://github.com/…">
+      </div>
+      <div class="field">
+        <label for="p-portfolio">Portfolio</label>
+        <input id="p-portfolio" name="portfolio" type="url" maxlength="220" value="{{ values.portfolio }}" placeholder="https://…">
+      </div>
+    </div>
+    <p class="field-hint">Leave a box empty if you do not have that link. Links must start with https://</p>
+  </fieldset>
+
+  <fieldset class="form-set">
+    <legend>Twinny voice and highlights</legend>
+    <div class="field">
+      <label for="p-greeting">Greeting on your public Twinny</label>
+      <input id="p-greeting" name="greeting" type="text" maxlength="160" value="{{ values.greeting }}" placeholder="Hi, I am Ananya's Twinny. Ask me about her skills or notice period." aria-describedby="p-greeting-hint">
+      <p class="field-hint" id="p-greeting-hint">Shown when someone says hello. Leave empty for the default line.</p>
+    </div>
+    <div class="field">
+      <label for="p-highlights">Highlights, awards and certificates</label>
+      <textarea id="p-highlights" name="highlights" rows="4" placeholder="Raised accessibility scores from 72 to 98 across 14 screens&#10;Google UX Design Certificate, 2024" aria-describedby="p-highlights-hint">{{ values.highlights }}</textarea>
+      <p class="field-hint" id="p-highlights-hint">One per line, up to eight. These show on your public Twinny and in generated resumes.</p>
+    </div>
+  </fieldset>
+
+  <fieldset class="form-set">
+    <legend>Hiring details (optional, never shown in your match score)</legend>
+    <div class="field-row">
+      <div class="field">
+        <label for="p-auth">Work authorization</label>
+        <select id="p-auth" name="work_auth">
+          <option value=""{% if values.work_auth == "" %} selected{% endif %}>Prefer not to say</option>
+          <option value="authorized"{% if values.work_auth == "authorized" %} selected{% endif %}>Authorized to work in India</option>
+          <option value="need_sponsorship"{% if values.work_auth == "need_sponsorship" %} selected{% endif %}>Need visa sponsorship</option>
+          <option value="student"{% if values.work_auth == "student" %} selected{% endif %}>Student or recent graduate</option>
+        </select>
+      </div>
+      <div class="field field-check-single">
+        <label class="check-line" for="p-sponsor"><input id="p-sponsor" name="sponsorship" type="checkbox" value="on"{% if values.sponsorship %} checked{% endif %}> <span>I need sponsorship now or later</span></label>
+        <p class="field-hint">Only you can see these answers.</p>
+      </div>
+    </div>
+    <div class="field-row field-row-3">
+      <div class="field">
+        <label for="p-gender">Gender (voluntary)</label>
+        <select id="p-gender" name="gender">
+          {% for o in ["", "Woman", "Man", "Non-binary", "Prefer not to say"] %}<option value="{{ o }}"{% if values.gender == o %} selected{% endif %}>{{ o if o else "Prefer not to say" }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="p-veteran">Veteran status (voluntary)</label>
+        <select id="p-veteran" name="veteran">
+          {% for o in ["", "Not a veteran", "Veteran", "Prefer not to say"] %}<option value="{{ o }}"{% if values.veteran == o %} selected{% endif %}>{{ o if o else "Prefer not to say" }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="p-disability">Disability status (voluntary)</label>
+        <select id="p-disability" name="disability">
+          {% for o in ["", "Yes", "No", "Prefer not to say"] %}<option value="{{ o }}"{% if values.disability == o %} selected{% endif %}>{{ o if o else "Prefer not to say" }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="form-set">
+    <legend>Job preferences</legend>
+    <div class="field-row field-row-3">
+      <div class="field">
+        <label for="p-pay">Expected pay</label>
+        <input id="p-pay" name="expected_pay" type="text" maxlength="40" value="{{ values.expected_pay }}" placeholder="e.g. ₹12–16 LPA">
+      </div>
+      <div class="field">
+        <label for="p-notice">Notice period</label>
+        <input id="p-notice" name="notice_period" type="text" maxlength="40" value="{{ values.notice_period }}" placeholder="e.g. 30 days">
+      </div>
+      <div class="field field-check-single">
+        <label class="check-line" for="p-relocate"><input id="p-relocate" name="open_to_relocation" type="checkbox" value="on"{% if values.open_to_relocation %} checked{% endif %}> <span>Open to relocating</span></label>
+        <p class="field-hint">Used in your match score for roles in other cities.</p>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="form-set form-set-privacy">
+    <legend>Privacy switches</legend>
+    <p class="field-hint field-hint-top">Tick a box to show that topic on your public Twinny and let the Twinny assistant answer it. Leave it unticked and visitors see “Shared on request”.</p>
+    <div class="switch-grid">
+      <label class="switch-line" for="s-pay"><input id="s-pay" name="share_pay" type="checkbox" value="on"{% if values.share_pay %} checked{% endif %}><span><strong>Expected pay</strong><em>Show your expected pay figure</em></span></label>
+      <label class="switch-line" for="s-notice"><input id="s-notice" name="share_notice" type="checkbox" value="on"{% if values.share_notice %} checked{% endif %}><span><strong>Notice period</strong><em>Show when you can join</em></span></label>
+      <label class="switch-line" for="s-reloc"><input id="s-reloc" name="share_relocation" type="checkbox" value="on"{% if values.share_relocation %} checked{% endif %}><span><strong>Relocation</strong><em>Show whether you will move city</em></span></label>
+      <label class="switch-line" for="s-exp"><input id="s-exp" name="share_experience" type="checkbox" value="on"{% if values.share_experience %} checked{% endif %}><span><strong>Work history</strong><em>Share roles, completed projects, highlights and approved work facts</em></span></label>
+      <label class="switch-line" for="s-links"><input id="s-links" name="share_links" type="checkbox" value="on"{% if values.share_links %} checked{% endif %}><span><strong>Links</strong><em>Show LinkedIn, GitHub and portfolio</em></span></label>
+    </div>
+  </fieldset>
+
+  <div class="profile-actions">
+    <button class="btn btn-verm btn-lg" type="submit">Save Twinny</button>
+    <a class="btn btn-line btn-lg" href="/dashboard/jobs">See my matches</a>
+  </div>
+</form>
+{% endblock %}

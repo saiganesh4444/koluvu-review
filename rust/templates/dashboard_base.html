@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="dash">
+  <div class="wrap dash-grid">
+    <aside class="dash-side" aria-label="Workspace navigation">
+      <div class="dash-id">
+        <span class="dash-avatar" aria-hidden="true">{{ user.initials }}</span>
+        <div class="dash-id-text"><strong>{{ user.name }}</strong><span>{{ user.email }}</span></div>
+      </div>
+      <nav class="dash-nav" aria-label="Workspace">
+        <a href="/dashboard"{% if path == "/dashboard" %} class="is-on" aria-current="page"{% endif %}><span>Overview</span></a>
+        <a href="/dashboard/jobs"{% if path == "/dashboard/jobs" %} class="is-on" aria-current="page"{% endif %}><span>Live matches</span></a>
+        <a href="/dashboard/applications"{% if path == "/dashboard/applications" %} class="is-on" aria-current="page"{% endif %}><span>Applications</span></a>
+        <a href="/dashboard/tracker"{% if path == "/dashboard/tracker" %} class="is-on" aria-current="page"{% endif %}><span>Tracker</span><em>{{ nav_counts.tracker }}</em></a>
+        <a href="/twinny?mode=interview"><span>Interview coach</span></a><a href="/dashboard/profile"{% if path == "/dashboard/profile" %} class="is-on" aria-current="page"{% endif %}><span>Twinny</span><em>{{ tw_completion }}%</em></a>
+        <a href="/dashboard/twinny"{% if path == "/dashboard/twinny" %} class="is-on" aria-current="page"{% endif %}><span>Teach Twinny</span>{% if twin_pending %}<em>{{ twin_pending }} new</em>{% endif %}</a>
+        <a href="/dashboard/scout"{% if path == "/dashboard/scout" %} class="is-on" aria-current="page"{% endif %}><span>Scout for employers</span></a>
+        <a href="/dashboard/resumes"{% if path == "/dashboard/resumes" %} class="is-on" aria-current="page"{% endif %}><span>Resumes</span></a>
+        <a href="/dashboard/settings"{% if path == "/dashboard/settings" %} class="is-on" aria-current="page"{% endif %}><span>Settings</span></a>
+      </nav>
+      <div class="dash-twinny">
+        <p class="dash-tw-k">Twinny status</p>
+        <p class="dash-tw-state">{% if tw_published %}Public{% else %}Private{% endif %}</p>
+        <div class="meter" role="img" aria-label="Twinny {{ tw_completion }} percent complete"><span style="width: {{ tw_completion }}%"></span></div>
+        <p class="dash-tw-note">{{ tw_completion }}% complete</p>
+        {% if tw_published %}<a class="text-link" href="/twinny/{{ tw_slug }}">View public Twinny <span aria-hidden="true">→</span></a>{% else %}<a class="text-link" href="/dashboard/profile">Finish and publish <span aria-hidden="true">→</span></a>{% endif %}
+      </div>
+    </aside>
+    <div class="dash-main">
+      {% block dash %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

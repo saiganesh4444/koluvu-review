@@ -1,0 +1,13 @@
+{
+  "name": "koluvu-scene",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:scene": "esbuild client/scene.js --bundle --minify --format=esm --outfile=assets/scene.js"
+  },
+  "devDependencies": {
+    "three": "0.188.0",
+    "esbuild": "0.25.12"
+  }
+}

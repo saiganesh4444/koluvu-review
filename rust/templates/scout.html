@@ -1,0 +1,91 @@
+{% extends 'dashboard_base.html' %}
+{% block dash %}
+{% macro editor(d,id) %}
+<form data-brief="{{id}}">
+  <div class="tw-grid">
+    <label>Which company is hiring?<input name="company" maxlength="110" minlength="2" required value="{{d.company}}" placeholder="Acme Health"></label>
+    <label>Who are you hiring?<input name="title" maxlength="110" minlength="2" required value="{{d.title}}" placeholder="Frontend Engineer"></label>
+  </div>
+  <label>What should they deliver in their first 90 days?
+    <textarea name="summary" rows="3" minlength="15" maxlength="3000" required placeholder="Describe the team, the problem and what success looks like. You can paste the job description here.">{{d.summary}}</textarea>
+  </label>
+  <div class="tw-grid">
+    <label>Where will they work?<input name="location" maxlength="110" required value="{{d.location}}" placeholder="Hyderabad, hybrid"></label>
+    <label>What’s the pay range?<input name="pay" maxlength="110" required value="{{d.pay}}" placeholder="₹12–18 LPA"></label>
+    <label>When should they start?<input name="start" maxlength="110" required value="{{d.start}}" placeholder="Within 60 days"></label>
+  </div>
+  <h3>What skills should Scout check?</h3>
+  <p>List specific skills, separated by commas. Scout looks for evidence of each in approved work examples and profiles.</p>
+  <div class="tw-grid">
+    <label>Essential skills · up to 10<input name="required" required value="{{d.required|join(', ')}}" placeholder="React, TypeScript"></label>
+    <label>Preferred skills · up to 8<input name="preferred" value="{{d.preferred|join(', ')}}" placeholder="Accessibility, Playwright"></label>
+  </div>
+  <label>Non-negotiable skills · choose from essentials<input name="strict" value="{{d.strict|join(', ')}}" placeholder="Leave blank to allow partial matches"></label>
+  <label>What else should Scout ask? One question per line, up to 5.
+    <textarea name="questions" rows="3" maxlength="1505" placeholder="How did you improve performance on a previous project?&#10;What is your notice period?">{{d.questions|join('\n')}}</textarea>
+  </label>
+  <p>Shortlisted candidates see your brief and account email ({{user.email}}). Keep personal details and confidential information out of the brief.</p>
+  <button class="btn btn-ink">{{'Update brief' if id else 'Review brief'}}</button>
+</form>
+{% endmacro %}
+<div class="tw" data-scout>
+  <div class="tw-head">
+    <div><h1>Scout for employers</h1><p>Brief Scout on a role. Review the interview evidence when candidates agree to meet you.</p></div>
+
+  </div>
+  {% if briefs %}<nav class="tw-nav" aria-label="Hiring views"><a href="#roles">Your roles ({{briefs|length}})</a><a href="#new">Create a brief</a></nav>{% endif %}
+  <section id="new" data-pane {% if briefs %}hidden{% endif %}>
+    <h2>Tell me about the role</h2>
+    <details class="tw-fold" id="scout-talk" open>
+      <summary>Build the brief with Scout</summary>
+      {% set guide='scout' %}{% include 'partials/guided.html' %}
+    </details>
+    <h3 id="brief-editor">Role details</h3>
+    <p>Use the conversation above or fill in your brief directly. You can edit it before screening.</p>
+    {{ editor({},'') }}
+  </section>
+  {% if briefs %}
+  <section id="roles" data-pane>
+    {% for b in briefs %}
+    {% set d=b.details %}
+    <details class="tw-fold tw-job" data-role="{{b.id}}" id="job-{{b.id}}" {% if loop.first %}open{% endif %}>
+      <summary><span>{{d.title}} · {{d.company}}</span><small>{% if b.runs %}{{b.approved|length}} introduced · {{b.waiting}} waiting{% else %}Review draft{% endif %}</small></summary>
+      <p><strong>{{d.location}} · {{d.pay}} · {{d.start}}</strong></p>
+      <p class="tw-body">{{d.summary}}</p>
+      <p><strong>Essential</strong> · {{d.required|join(', ')}}</p>
+      {% if d.strict %}<p><strong>Non-negotiable</strong> · {{d.strict|join(', ')}}</p>{% endif %}
+      {% if d.preferred %}<p><strong>Preferred</strong> · {{d.preferred|join(', ')}}</p>{% endif %}
+      {% for q in d.questions %}<p>{{loop.index}}. {{q}}</p>{% endfor %}
+      {% if not b.runs %}<details class="tw-fold"><summary>Discover anonymous profiles ({{b.discovery|length}})</summary>
+        <p>Up to ten candidates who chose discovery, with at least one matching skill and all non-negotiable skills visible. Screening checks the full evidence separately.</p>
+        {% for a in b.discovery %}<div class="tw-anon"><strong>Anonymous profile {{loop.index}}</strong>
+        <p>{{a.skills|join(' · ')}}{% if a.status %} · {{a.status}}{% endif %}</p></div>
+        {% else %}<p>No visible profiles for these skills. You can still run Scout for opted-in candidates.</p>{% endfor %}
+      </details>
+      <details class="tw-fold"><summary>Edit before screening</summary>{{editor(d,b.id)}}</details>{% endif %}
+      <details class="tw-info" {% if not b.runs %}open{% endif %}><summary>How Scout matches people</summary>
+        <p>Scout checks opted-in accounts with evidence for half the essentials and every non-negotiable. Essential skills carry 55 points, examples 10, preferences and timing 15, preferred skills 10 and interview evidence 10. Unavailable categories are excluded and the score is scaled to 100.</p>
+        <p>Up to five matches receive this role in their inbox. You’ll see names, emails and interview answers only after approval. Review the evidence yourself before deciding whom to interview.</p>
+      </details>
+      <div class="tw-row">
+        <button class="btn btn-ink" data-run>{{'Refresh shortlist' if b.runs else 'Approve brief and run Scout'}}</button>
+        <button class="btn btn-line" data-close-role>{{'Close role' if b.runs else 'Discard draft'}}</button>
+      </div>
+      {% if b.runs %}
+      <h3>Introductions</h3>
+      {% if b.waiting %}<p>Awaiting {{b.waiting}} candidate {{'decision' if b.waiting == 1 else 'decisions'}}. Refresh this page to check for replies.</p>{% endif %}
+      {% for a in b.previews %}<div class="tw-anon"><strong>Anonymous candidate {{loop.index}}</strong>
+      <p>{{a.skills|join(' · ') or 'Skills withheld'}}{% if a.status %} · {{a.status}}{% endif %}</p>
+      <small>Awaiting consent. Names and evidence stay private.</small></div>{% endfor %}
+      {% for report in b.approved %}
+        {% include 'partials/report.html' %}
+      {% else %}{% if not b.waiting %}<div class="tw-empty">No matches available. Refresh after more candidates opt in, or create a new brief with different requirements.</div>{% endif %}{% endfor %}
+      <small>Refreshing keeps existing invitations and fills any open places. Closing a role removes this shortlist and its invitations.</small>
+      {% endif %}
+    </details>
+    {% endfor %}
+  </section>
+  {% endif %}
+</div>
+<script type="module" src="/assets/twin.js"></script>
+{% endblock %}

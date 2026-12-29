@@ -1,0 +1,15 @@
+target/
+node_modules/
+dist/
+.shots/
+*.sqlite*
+*.dat
+.env*
+services/
+__pycache__/
+*.log
+*.pem
+*.key
+*.gguf
+*.onnx
+/koluvu

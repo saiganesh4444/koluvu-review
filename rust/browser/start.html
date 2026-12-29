@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17152d">
+<title>Koluvu · Twinny and Scout</title>
+<meta name="description" content="Build your career profile with Twinny, match live roles and explore Scout screening. Try a local workspace.">
+<link rel="icon" href="/koluvu-review/assets/favicon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;font:16px/1.6 system-ui,sans-serif;color:#17152d;background:#f7f6fc}main{text-align:center;width:min(100%,38rem);padding:2rem}h1{letter-spacing:-.07em;font-size:3rem;line-height:1.1;margin:0 0 1.5rem}span,a{color:#6851cc}p{margin:1rem 0}a{font-weight:600;text-underline-offset:.3em}progress{height:5px;accent-color:#6851cc}small{display:block;color:#5f5c71;margin:1rem 0}
+</style>
+</head>
+<body><main>
+<h1>koluvu<span>.</span></h1>
+<progress aria-label="Opening Koluvu"></progress>
+<p id="message" role="status">Opening Twinny and Scout…</p>
+<small>Use sample details. This workspace stays in your browser.</small>
+<a href="/koluvu-review/classic/">Open the classic site</a>
+<noscript>Enable JavaScript to open the Rust workspace.</noscript>
+</main>
+<script>
+(async function () {
+  try {
+    const root = '/koluvu-review/';
+    if (!('serviceWorker' in navigator) || !('WebAssembly' in window)) throw Error();
+    const registration = await navigator.serviceWorker.register(root+'sw.js',{scope:root, updateViaCache:'none'});
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller)
+      await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
+    const response = await fetch(root+'healthz');
+    if (!response.ok || await response.text() !== 'ok') throw Error();
+    if (/\/(?:students|hire)\/(?:index\.html)?$/.test(location.pathname))
+      history.replaceState(null,'', location.pathname.replace(/\/(?:index\.html)?$/,'')+location.search+location.hash);
+    location.reload();
+  } catch {
+    document.querySelector('progress').hidden = true;
+    document.getElementById('message').textContent = 'Couldn’t start the workspace. Allow site storage and service workers, then reload. You can also use the classic site.';
+  }
+})();
+</script>
+</body>
+</html>

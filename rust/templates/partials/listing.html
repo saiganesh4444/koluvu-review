@@ -1,0 +1,67 @@
+{# Shared listing block. Expects `listing`. #}
+<div class="filters" data-filters>
+  <form class="f-search" action="{{ listing.form_action }}" method="get" role="search">
+    {% for h in listing.hidden %}<input type="hidden" name="{{ h.name }}" value="{{ h.value }}">{% endfor %}
+    <label class="sr-only" for="f-q">Search roles</label>
+    <input id="f-q" name="q" type="search" value="{{ listing.q }}" placeholder="Role, skill or company" autocomplete="off">
+    <button class="btn btn-ink" type="submit">Search</button>
+  </form>
+  {% if listing.has_filters %}<a class="clear-link" href="{{ listing.reset_href }}#roles">Clear all filters</a>{% endif %}
+</div>
+<div class="facet-row">
+  {% for g in listing.facets %}
+  {% if g.options %}
+  <div class="facet" role="group" aria-label="{{ g.label }}">
+    <span class="facet-label" aria-hidden="true">{{ g.label }}</span>
+    <ul class="facet-list">
+      {% for o in g.options %}
+      <li><a class="facet-pill{% if o.active %} is-on{% endif %}" href="{{ o.href }}#roles"{% if o.active %} aria-current="true"{% endif %}>{{ o.label }} <span class="facet-n">{{ o.count }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  {% endfor %}
+  <div class="facet facet-sort" role="group" aria-label="Sort order">
+    <span class="facet-label" aria-hidden="true">Sort</span>
+    <ul class="facet-list">
+      {% for o in listing.sort_options %}
+      <li><a class="facet-pill{% if o.active %} is-on{% endif %}" href="{{ o.href }}#roles"{% if o.active %} aria-current="true"{% endif %}>{{ o.label }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+<div class="list-head" id="roles">
+  <p class="list-count" role="status">
+    {% if listing.total == 0 %}No roles match these filters.
+    {% elif listing.total == 1 %}Showing 1 role.
+    {% else %}Showing {{ listing.from }}–{{ listing.to }} of {{ listing.total }} roles{% if listing.total < listing.total_all %} (from {{ listing.total_all }} in this market){% endif %}.{% endif %}
+  </p>
+</div>
+
+{% if listing.jobs %}
+<div class="tickets">
+  {% for j in listing.jobs %}
+  {% include "partials/job_card.html" %}
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-panel">
+  <h3>Nothing matches that search yet.</h3>
+  <p>Try a wider word like “engineer” or “remote”, or clear the filters to see every role in this market.</p>
+  <a class="btn btn-ink" href="{{ listing.reset_href }}#roles">Clear filters</a>
+</div>
+{% endif %}
+
+{% if listing.pages > 1 %}
+<nav class="pager" aria-label="Pagination">
+  {% if listing.prev_href %}<a class="pager-btn" href="{{ listing.prev_href }}#roles" rel="prev"><span aria-hidden="true">←</span> Previous</a>{% else %}<span class="pager-btn is-off" aria-disabled="true"><span aria-hidden="true">←</span> Previous</span>{% endif %}
+  <ol class="pager-list">
+    {% for p in listing.pages_links %}
+    <li>{% if p.active %}<span class="pager-n is-on" aria-current="page">{{ p.n }}</span>{% else %}<a class="pager-n" href="{{ p.href }}#roles" aria-label="Page {{ p.n }}">{{ p.n }}</a>{% endif %}</li>
+    {% endfor %}
+  </ol>
+  {% if listing.next_href %}<a class="pager-btn" href="{{ listing.next_href }}#roles" rel="next">Next <span aria-hidden="true">→</span></a>{% else %}<span class="pager-btn is-off" aria-disabled="true">Next <span aria-hidden="true">→</span></span>{% endif %}
+</nav>
+<p class="pager-note">Page {{ listing.page }} of {{ listing.pages }} · {{ listing.page_size }} roles per page</p>
+{% endif %}

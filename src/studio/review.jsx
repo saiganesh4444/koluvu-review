@@ -1,0 +1,10 @@
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {Marketplace} from './Marketplace.jsx';
+import styles from 'studio:css';
+const shadow=document.getElementById('review').attachShadow({mode:'open'});
+const css=document.createElement('style');
+css.textContent=styles;
+const root=document.createElement('div');
+shadow.append(css,root);
+createRoot(root).render(<Marketplace scope={new URL('/',location.href)} image={()=>'/studio.jpg'} review/>);

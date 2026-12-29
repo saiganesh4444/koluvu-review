@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-hero tool-hero">
+  <div class="wrap tool-hero-grid">
+    <div>
+      <p class="crumb"><a href="/">Home</a> <span aria-hidden="true">/</span> Free tools <span aria-hidden="true">/</span> {% if tool_mode == "ats" %}ATS resume checker{% elif tool_mode == "jobs" %}Jobs matching my resume{% else %}Resume and JD matcher{% endif %}</p>
+      <h1 class="page-title">{{ heading }}</h1>
+      <p class="page-lede">{{ lede }}</p>
+      <ul class="tool-badges" aria-label="Tool facts">
+        <li>Free, no sign-up</li>
+        <li>Nothing is stored</li>
+        <li>Scored by Rust in about a millisecond</li>
+      </ul>
+    </div>
+    <figure class="tool-art" data-tilt data-zoom>
+      <img src="/assets/img/ats-paper.webp" width="820" height="1103" alt="Risograph illustration of a resume being scanned by a marigold beam with a magnifying glass and approval stamps." fetchpriority="high">
+    </figure>
+  </div>
+</section>
+
+<section class="sec sec-tool">
+  <div class="wrap">
+    <div class="tool-grid" data-tool data-mode="{{ tool_mode }}" data-sample-resume-text="{{ sample_resume }}" data-sample-jd-text="{{ sample_jd }}">
+      <div class="tool-inputs">
+        <div class="field-group">
+          <div class="field-head">
+            <label for="resume-text">Your resume</label>
+            <div class="field-head-actions">
+              <button class="mini-btn" type="button" data-sample-resume>Load sample resume</button>
+              <label class="mini-btn mini-file" for="resume-file">Upload PDF/DOCX</label>
+            </div>
+          </div>
+          <input id="resume-file" type="file" accept=".pdf,.docx,.txt,.md,.markdown" hidden data-resume-upload>
+          <p class="field-hint" id="resume-file-hint" data-file-msg hidden></p>
+          <textarea id="resume-text" data-resume rows="13" spellcheck="true" placeholder="Paste your resume as plain text…" aria-describedby="resume-hint resume-err"></textarea>
+          <p class="field-hint" id="resume-hint">Plain text works best. Nothing you paste here is saved or logged.</p>
+          <p class="field-error" id="resume-err" data-resume-err role="alert" hidden></p>
+        </div>
+
+        <div class="field-group">
+          <div class="field-head">
+            <label for="jd-text">Job description</label>
+            <button class="mini-btn" type="button" data-sample-jd>Load sample job</button>
+          </div>
+          <div class="job-pick">
+            <label for="job-select">Or load a sample role</label>
+            <select id="job-select" data-job-select>
+              {% for sj in sample_jobs %}<option value="{{ sj.id }}"{% if sj.id == default_job %} selected{% endif %}>{{ sj.label }}</option>{% endfor %}
+            </select>
+          </div>
+          <textarea id="jd-text" data-jd rows="11" spellcheck="true" placeholder="Paste the job post, or pick a sample role above." aria-describedby="jd-err"></textarea>
+          <p class="field-error" id="jd-err" data-jd-err role="alert" hidden></p>
+        </div>
+
+        {% if tool_mode!="ats" %}<section class="kv-compare">
+<button type="button" id="kv-match" class="btn btn-ink">{{ 'Find live jobs from my résumé' if tool_mode=='jobs' else 'Compare role requirements' }}</button>
+<p class="field-hint">{{ 'Use only the résumé above to search current openings.' if tool_mode=='jobs' else 'Compare required and preferred skills, job vocabulary, experience, education and collaboration when available.' }} Run the separate ATS check below for document feedback.</p>
+<div data-match-output aria-live="polite"></div></section><script type="module" src="/assets/compare.js"></script>{% endif %}
+        <div class="tool-actions">
+          <button class="btn btn-verm btn-lg" type="button" data-tool-run><span data-run-label>Score my resume</span></button>
+          <button class="btn btn-line" type="button" data-tool-reset>Clear both boxes</button>
+        </div>
+        <p class="tool-status" data-tool-status role="status">Ready when you are.</p>
+        <noscript><p class="field-error">The live score needs JavaScript. You can still read how the score is built below.</p></noscript>
+      </div>
+
+      <div class="tool-panel">
+        <div class="tool-placeholder" data-tool-placeholder>
+          <div class="placeholder-art" aria-hidden="true">
+            <span class="ph-row ph-1"></span><span class="ph-row ph-2"></span><span class="ph-row ph-3"></span><span class="ph-row ph-4"></span>
+            <span class="ph-scan"></span>
+          </div>
+          <h2>Your score appears here</h2>
+          <p>Paste your resume and a job post, then press <strong>Score my resume</strong>. You will get a score out of 100, the job words you cover, the ones you are missing and a short list of fixes.</p>
+          <ul class="placeholder-list">
+            <li>55 points for keyword coverage</li>
+            <li>20 points for a clear structure</li>
+            <li>15 points for proof in numbers</li>
+            <li>10 points for contact details</li>
+          </ul>
+        </div>
+
+        <div class="tool-result" data-tool-result hidden aria-live="polite">
+          <div class="result-top">
+            <div class="dial dial-lg" data-result-dial>
+              <svg viewBox="0 0 120 120" width="148" height="148" aria-hidden="true" focusable="false">
+                <circle cx="60" cy="60" r="50" class="dial-bg"></circle>
+                <circle cx="60" cy="60" r="50" class="dial-fg" data-result-ring></circle>
+              </svg>
+              <span class="dial-num"><strong data-result-score>0</strong><em>/100</em></span>
+            </div>
+            <div class="result-headline">
+              <p class="result-k">Match score</p>
+              <p class="result-band" data-result-band>—</p>
+              <p class="result-timing" data-result-time></p>
+            </div>
+          </div>
+
+          <div class="result-stats">
+            <div><strong data-stat-words>0</strong><span>words in resume</span></div>
+            <div><strong data-stat-kw>0%</strong><span>keyword coverage</span></div>
+            <div><strong data-stat-q>0</strong><span>numbers as proof</span></div>
+            <div><strong data-stat-contact>—</strong><span>contact details</span></div>
+          </div>
+
+          <h2 class="result-h">Job words found in your resume</h2>
+          <ul class="kw-list kw-ok" data-kw-matched></ul>
+
+          <h2 class="result-h">Missing from your resume</h2>
+          <ul class="kw-list kw-missing" data-kw-missing></ul>
+
+          <h2 class="result-h">Sections</h2>
+          <ul class="kw-list kw-sections" data-sections></ul>
+
+          <h2 class="result-h">Fix these first</h2>
+          <ol class="fix-list" data-recs></ol>
+
+          <p class="result-again"><button class="btn btn-line btn-sm" type="button" data-tool-run>Score again</button> <button class="btn btn-line btn-sm" type="button" data-tool-reset>Try another job</button></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-tool-info">
+  <div class="wrap tool-info-grid">
+    <div class="info-card">
+      <h2>How the 100 points are split</h2>
+      <ul class="score-rules">
+        <li><strong>55 · Key words.</strong> We pull the skills, tools and duties the job post repeats most, plus common phrases like “machine learning” or “REST APIs”, and check which ones your resume covers.</li>
+        <li><strong>20 · Structure.</strong> Work experience, education, skills, projects and a short summary. Each section is worth 4 points.</li>
+        <li><strong>15 · Proof in numbers.</strong> Percentages, rupee amounts, hours, users, test counts. Three solid numbers or more earn the full 15.</li>
+        <li><strong>10 · Contact.</strong> A working email is worth 6 and a 10-digit phone number is worth 4.</li>
+      </ul>
+      <p class="info-note">The score is a guide for one resume against one job post. It is not a promise of an interview, and it is not a test from any company's actual hiring software.</p>
+    </div>
+    <div class="info-card">
+      <h2>Questions</h2>
+      <div class="faq-list faq-list-tight">
+        {% for f in faqs %}
+        <details class="faq-item">
+          <summary>{{ f.q }}</summary>
+          <p>{{ f.a }}</p>
+        </details>
+        {% endfor %}
+      </div>
+      <div class="info-next">
+        <p><strong>Want this on every role?</strong> Your Twinny ranks all {{ total_jobs }} practice roles by fit and shows the reasons.</p>
+        <a class="btn btn-ink" href="/signup">Make your Twinny</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

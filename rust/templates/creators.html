@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-hero creators-hero">
+  <div class="wrap creators-hero-grid">
+    <div>
+      <p class="crumb"><a href="/">Home</a> <span aria-hidden="true">/</span> Creators programme</p>
+      <h1 class="page-title">Get paid for what you already explain for free.</h1>
+      <p class="page-lede">You already tell friends how to fix their resume, read a job post and ask for more pay. Do it on camera. We pay for approved videos that people actually watch.</p>
+      <div class="hero-cta">
+        <a class="btn btn-verm btn-lg" href="#apply">Apply to the programme <span class="btn-arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn-line btn-lg" href="#payouts">See the payouts</a>
+      </div>
+    </div>
+    <div class="payout-ticket" aria-label="Creator payout tiers">
+      <p class="ticket-k">Payout sheet · per approved video</p>
+      <ul class="payout-rows">
+        <li><span class="payout-views">1,000+ views</span><strong>₹100</strong><em>per approved video</em></li>
+        <li><span class="payout-views">10,000 views</span><strong>₹1,000</strong><em>on that video</em></li>
+        <li class="is-top"><span class="payout-views">10 lakh+ views</span><strong>₹50,000</strong><em>on that video</em></li>
+      </ul>
+      <p class="ticket-foot">Reviewed monthly · approved videos only · genuine views only</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-payouts" id="payouts">
+  <div class="wrap payouts-grid">
+    <div>
+      <h2 class="sec-title">Three tiers. One honest view count.</h2>
+      <p class="sec-lede">We look at the public view counter at the monthly review. Views must be genuine: bought or bot views do not count, and we can ask for channel insights before a payout.</p>
+      <ol class="tier-list">
+        <li><span class="tier-tag">Starter</span><h3>1,000+ views: ₹100 per approved video</h3><p>Once an approved video passes 1,000 views, it earns ₹100. This is the tier for your first few explainers.</p></li>
+        <li><span class="tier-tag">Growth</span><h3>10,000 views: ₹1,000</h3><p>One video that helps 10,000 people is worth ₹1,000. Most creators reach this with a clear “how to” or a strong opinion backed by facts.</p></li>
+        <li><span class="tier-tag">Viral</span><h3>10 lakh+ views: ₹50,000</h3><p>A video that reaches 10 lakh people earns ₹50,000. We verify the counter and the traffic source before paying.</p></li>
+      </ol>
+    </div>
+    <div class="calc-card" data-calc>
+      <h3>Payout calculator</h3>
+      <p class="calc-sub">Move the slider to a public view count. It shows the payout for one approved video at that count.</p>
+      <label for="calc-range">Public views on the video</label>
+      <input id="calc-range" type="range" min="0" max="1500000" step="5000" value="10000" data-calc-range>
+      <output class="calc-views" for="calc-range" data-calc-views>10,000 views</output>
+      <div class="calc-result">
+        <span class="calc-k">Payout for this video</span>
+        <strong data-calc-out>₹1,000</strong>
+        <span class="calc-note" data-calc-note>Tier: Growth · 10,000 views</span>
+      </div>
+      <p class="calc-small">Example only. Payouts are per approved video, at the rates in the <a href="/terms">Terms</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-rules">
+  <div class="wrap rules-grid">
+    <div class="rule-illustration" data-tilt data-zoom>
+      <img src="/assets/img/twinny-ask.webp" width="1100" height="817" loading="lazy" alt="Risograph illustration of a creator at a laptop with speech bubbles and a microphone around her.">
+      <p class="rule-caption">Show your face or stay faceless. Use your voice, keep it true.</p>
+    </div>
+    <div>
+      <h2 class="sec-title">What gets approved.</h2>
+      <ul class="check-list">
+        <li><span class="check-mark" aria-hidden="true">✓</span> Honest, useful videos about jobs, resumes, interviews, pay or hiring in India</li>
+        <li><span class="check-mark" aria-hidden="true">✓</span> A clear ask for the viewer, like “check the pay band before you apply”</li>
+        <li><span class="check-mark" aria-hidden="true">✓</span> Videos in English, Hindi or any Indian language you speak well</li>
+        <li><span class="check-mark" aria-hidden="true">✓</span> Accounts that post as a real person or a real studio, not a repost farm</li>
+      </ul>
+      <h3 class="rules-sub">What does not count.</h3>
+      <ul class="plain-list plain-list-tight">
+        <li>Bought views, engagement pods or misleading thumbnails.</li>
+        <li>Videos that promise guaranteed jobs or spread false claims about any company.</li>
+        <li>Copies of other creators' scripts or videos.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-apply" id="apply">
+  <div class="wrap apply-grid">
+    <div class="apply-copy">
+      <h2 class="sec-title">Apply to the Creators programme.</h2>
+      <p class="sec-lede">Tell us who you are and where you post. We review applications within three working days and reply by email with the next brief and the full payout terms.</p>
+      <ul class="request-points">
+        <li><strong>Requirements</strong> 18 or older, PAN card, Indian bank account</li>
+        <li><strong>Payment</strong> Monthly, after PAN verification and tax as applicable</li>
+        <li><strong>Questions</strong> <a href="mailto:help@koluvu.ai">help@koluvu.ai</a></li>
+      </ul>
+    </div>
+    <div class="request-form-wrap">
+      {% if success %}
+      <div class="form-success" role="status">
+        <span class="success-mark" aria-hidden="true">✓</span>
+        <h3>Application received. Reference {{ success }}.</h3>
+        <p>Thank you. We review every application within three working days and reply to your email with the next steps.</p>
+        <a class="btn btn-line" href="/creators">Send another application</a>
+      </div>
+      {% else %}
+      <form class="form-card" method="post" action="/creators" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="c-name">Your name</label>
+            <input id="c-name" name="name" type="text" autocomplete="name" value="{{ values.name }}"{% if errors.name %} aria-invalid="true" aria-describedby="c-name-err"{% endif %}>
+            {% if errors.name %}<p class="field-error" id="c-name-err" role="alert">{{ errors.name }}</p>{% endif %}
+          </div>
+          <div class="field">
+            <label for="c-email">Email address</label>
+            <input id="c-email" name="email" type="email" autocomplete="email" value="{{ values.email }}"{% if errors.email %} aria-invalid="true" aria-describedby="c-email-err"{% endif %}>
+            {% if errors.email %}<p class="field-error" id="c-email-err" role="alert">{{ errors.email }}</p>{% endif %}
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="c-phone">Mobile number</label>
+            <input id="c-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit Indian mobile" value="{{ values.phone }}"{% if errors.phone %} aria-invalid="true" aria-describedby="c-phone-err"{% endif %}>
+            {% if errors.phone %}<p class="field-error" id="c-phone-err" role="alert">{{ errors.phone }}</p>{% endif %}
+          </div>
+          <div class="field">
+            <label for="c-city">City</label>
+            <input id="c-city" name="city" type="text" autocomplete="address-level2" value="{{ values.city }}"{% if errors.city %} aria-invalid="true" aria-describedby="c-city-err"{% endif %}>
+            {% if errors.city %}<p class="field-error" id="c-city-err" role="alert">{{ errors.city }}</p>{% endif %}
+          </div>
+        </div>
+        <div class="field">
+          <label for="c-channel">Link to your channel or profile</label>
+          <input id="c-channel" name="channel" type="url" inputmode="url" placeholder="https://" value="{{ values.channel }}"{% if errors.channel %} aria-invalid="true" aria-describedby="c-channel-err"{% endif %}>
+          {% if errors.channel %}<p class="field-error" id="c-channel-err" role="alert">{{ errors.channel }}</p>{% endif %}
+        </div>
+        <div class="field">
+          <label for="c-style">What do you make?</label>
+          <select id="c-style" name="style"{% if errors.style %} aria-invalid="true" aria-describedby="c-style-err"{% endif %}>
+            <option value="">Choose…</option>
+            <option value="Short-form video"{% if values.style == "Short-form video" %} selected{% endif %}>Short-form video (Reels, Shorts)</option>
+            <option value="Long-form video"{% if values.style == "Long-form video" %} selected{% endif %}>Long-form video (YouTube)</option>
+            <option value="Writing and carousels"{% if values.style == "Writing and carousels" %} selected{% endif %}>Writing and carousels</option>
+            <option value="Both video and writing"{% if values.style == "Both video and writing" %} selected{% endif %}>Both video and writing</option>
+          </select>
+          {% if errors.style %}<p class="field-error" id="c-style-err" role="alert">{{ errors.style }}</p>{% endif %}
+        </div>
+        <button class="btn btn-verm btn-lg btn-block" type="submit">Send my application</button>
+        <p class="form-small">By applying you agree to the programme rules in our <a href="/terms">Terms</a> and to our <a href="/privacy">Privacy Policy</a>.</p>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

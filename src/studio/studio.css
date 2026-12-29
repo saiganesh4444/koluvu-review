@@ -1,0 +1,48 @@
+:host {
+  display:block;
+  font: 400 16px/1.5 Manrope, system-ui, sans-serif;
+  letter-spacing:normal;
+  color:rgb(var(--c-ink));
+  overflow-wrap:anywhere;
+}
+:host-context([data-theme="dark"]) {
+  --c-canvas: 24 30 38;
+  --c-surface: 33 41 51;
+  --c-ink: 246 243 236;
+  --c-ink-secondary: 207 211 217;
+  --c-ink-tertiary: 179 187 200;
+  --c-line: 71 85 101;
+  --c-muted: 56 63 75;
+  --c-accent-tint: 71 40 50;
+  --c-accent-border: 123 68 83;
+  color-scheme:dark;
+}
+:host-context([data-theme="dark"]) .text-pine { color:#ffc5bd; }
+:host-context([data-theme="dark"]) .bg-pine.text-white { color:#fff; }
+:host-context([data-theme="dark"]) .bg-brass-tint, :host-context([data-theme="dark"]) .bg-verified-tint, :host-context([data-theme="dark"]) .bg-gold-soft { --c-ink:28 36 43; --c-ink-secondary:70 83 94; }
+.font-editorial { font-family: Georgia, serif; font-weight: 400; letter-spacing: -0.024em; }
+.font-metric { font-family: ui-monospace, monospace; font-variant-numeric:tabular-nums; }
+.pb-safe { padding-bottom:max(24px, env(safe-area-inset-bottom,0px)); }
+.chip-scroll { overflow-x:auto; }
+[role=presentation] { z-index:10020; }
+input, select, textarea, .grid > *, .flex > * { min-width:0; max-width:100%; }
+:focus-visible {outline:2px solid currentColor; outline-offset:3px}
+.notice:not(:empty) { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:10040; padding:14px 20px; width:max-content; max-width:88vw; border-radius:8px; background:#182335; border:1px solid #95a1ac; color:white; font-size:14px; pointer-events:none; }
+@media(max-width:640px) {
+  input:not([type=file]),select,textarea {font-size:16px!important}
+  .studio-tabs button {line-height:1.35}
+  .studio-tabs svg {width:15px}
+  .chip-scroll {flex-wrap:wrap}
+  .grid > *, .flex > * {flex-shrink:1}
+  .shrink-0 {flex-shrink:0}
+  .flex > svg {flex-shrink:0}
+}
+
+@media(max-width:640px) {
+  .studio-actions {display:grid;grid-template-columns:1fr 1.2fr;gap:8px}
+  .studio-actions button {padding:8px 4px;justify-content:center;font-size:13px}
+  .studio-actions button:last-child {grid-column:1/-1}
+  .studio-actions button svg {display:none}
+  .bg-obsidian > div.py-12 {padding-block:30px}
+  h1.font-editorial {font-size:clamp(27px,8.3vw,36px)}
+}

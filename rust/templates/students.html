@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-hero">
+  <div class="wrap">
+    <p class="crumb"><a href="/">Home</a> <span aria-hidden="true">/</span> Students marketplace</p>
+    <h1 class="page-title">Earn while you learn. Sell the work you already made.</h1>
+    <p class="page-lede">Final-year students sell B.Tech projects, portfolio sites and small contracts to juniors and freshers. Set your price, get paid, build your reputation.</p>
+    <div class="hero-cta">
+      <a class="btn btn-verm btn-lg" href="#list">List your work <span class="btn-arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn-line btn-lg" href="#how">How it works</a>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="how">
+  <div class="wrap">
+    <h2 class="sec-title">How it works</h2>
+    <ol class="tier-list">
+      <li><span class="tier-tag">1</span><h3>List what you built</h3><p>B.Tech project, portfolio site, mini project or a small full-stack app. Add a title, price and a link to a demo or repo.</p></li>
+      <li><span class="tier-tag">2</span><h3>Buyers contact you</h3><p>Students who need the project reach out by email. You agree on scope, price and delivery date.</p></li>
+      <li><span class="tier-tag">3</span><h3>Deliver and get paid</h3><p>Share the code and docs. Get paid by UPI or bank transfer. Koluvu charges no fee in the demo build.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec" id="escrow">
+  <div class="wrap">
+    <h2 class="sec-title">Split-Trust escrow calculator</h2>
+    <p class="sec-lede">Neither side can cheat. Enter a quote amount to see the three milestone payments.</p>
+    <div class="field-row" style="max-width:480px">
+      <div class="field">
+        <label for="esc-amount">Quote amount (INR)</label>
+        <input id="esc-amount" type="number" min="0" step="100" value="10000">
+      </div>
+    </div>
+    <div class="escrow-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:720px;margin-top:16px">
+      <div class="dash-card"><strong>30% commitment</strong><p id="esc-1">₹3,000</p></div>
+      <div class="dash-card"><strong>40% staging review</strong><p id="esc-2">₹4,000</p></div>
+      <div class="dash-card"><strong>30% final handover</strong><p id="esc-3">₹3,000</p></div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var inp=document.getElementById('esc-amount');
+    function fmt(n){return '₹'+n.toLocaleString('en-IN');}
+    function upd(){
+      var v=parseFloat(inp.value)||0;
+      document.getElementById('esc-1').textContent=fmt(Math.round(v*0.3));
+      document.getElementById('esc-2').textContent=fmt(Math.round(v*0.4));
+      document.getElementById('esc-3').textContent=fmt(Math.round(v*0.3));
+    }
+    inp.addEventListener('input',upd); upd();
+  })();
+  </script>
+</section>
+
+<section class="sec sec-apply" id="list">
+  <div class="wrap apply-grid">
+    <div class="apply-copy">
+      <h2 class="sec-title">List your work.</h2>
+      <p class="sec-lede">Tell us what you offer. We review listings within two working days and publish them on the marketplace.</p>
+      <ul class="request-points">
+        <li><strong>Offerings</strong> B.Tech project, portfolio website, resume + cover letter, assignment help, mini project, full-stack app</li>
+        <li><strong>Price</strong> Set your own. Negotiable is fine.</li>
+        <li><strong>Questions</strong> <a href="mailto:help@koluvu.ai">help@koluvu.ai</a></li>
+      </ul>
+    </div>
+    <div class="request-form-wrap">
+      {% if success %}
+      <div class="form-success" role="status">
+        <span class="success-mark" aria-hidden="true">✓</span>
+        <h3>Listing received. Reference {{ success }}.</h3>
+        <p>Thank you. We review every listing within two working days and reply to your email.</p>
+        <a class="btn btn-line" href="/students">List another</a>
+      </div>
+      {% else %}
+      <form class="form-card" method="post" action="/students" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="st-name">Your name</label>
+            <input id="st-name" name="name" type="text" autocomplete="name" value="{{ values.name }}"{% if errors.name %} aria-invalid="true" aria-describedby="st-name-err"{% endif %}>
+            {% if errors.name %}<p class="field-error" id="st-name-err" role="alert">{{ errors.name }}</p>{% endif %}
+          </div>
+          <div class="field">
+            <label for="st-email">Email address</label>
+            <input id="st-email" name="email" type="email" autocomplete="email" value="{{ values.email }}"{% if errors.email %} aria-invalid="true" aria-describedby="st-email-err"{% endif %}>
+            {% if errors.email %}<p class="field-error" id="st-email-err" role="alert">{{ errors.email }}</p>{% endif %}
+          </div>
+        </div>
+        <div class="field">
+          <label for="st-college">College or city</label>
+          <input id="st-college" name="college" type="text" value="{{ values.college }}"{% if errors.college %} aria-invalid="true" aria-describedby="st-college-err"{% endif %}>
+          {% if errors.college %}<p class="field-error" id="st-college-err" role="alert">{{ errors.college }}</p>{% endif %}
+        </div>
+        <div class="field">
+          <label for="st-offering">What do you offer?</label>
+          <select id="st-offering" name="offering"{% if errors.offering %} aria-invalid="true" aria-describedby="st-offering-err"{% endif %}>
+            <option value="">Choose…</option>
+            {% for o in offerings %}<option value="{{ o }}"{% if values.offering == o %} selected{% endif %}>{{ o }}</option>{% endfor %}
+          </select>
+          {% if errors.offering %}<p class="field-error" id="st-offering-err" role="alert">{{ errors.offering }}</p>{% endif %}
+        </div>
+        <div class="field">
+          <label for="st-title">Title of your listing</label>
+          <input id="st-title" name="title" type="text" maxlength="120" value="{{ values.title }}"{% if errors.title %} aria-invalid="true" aria-describedby="st-title-err"{% endif %}>
+          {% if errors.title %}<p class="field-error" id="st-title-err" role="alert">{{ errors.title }}</p>{% endif %}
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="st-price">Price</label>
+            <input id="st-price" name="price" type="text" placeholder="e.g. ₹2,000 or negotiable" value="{{ values.price }}"{% if errors.price %} aria-invalid="true" aria-describedby="st-price-err"{% endif %}>
+            {% if errors.price %}<p class="field-error" id="st-price-err" role="alert">{{ errors.price }}</p>{% endif %}
+          </div>
+          <div class="field">
+            <label for="st-link">Link to demo or repo</label>
+            <input id="st-link" name="link" type="url" placeholder="https://" value="{{ values.link }}"{% if errors.link %} aria-invalid="true" aria-describedby="st-link-err"{% endif %}>
+            {% if errors.link %}<p class="field-error" id="st-link-err" role="alert">{{ errors.link }}</p>{% endif %}
+          </div>
+        </div>
+        <div class="field">
+          <label for="st-note">Notes (scope, delivery time, tech stack)</label>
+          <textarea id="st-note" name="note" rows="4">{{ values.note }}</textarea>
+        </div>
+        <button class="btn btn-verm btn-lg btn-block" type="submit">Submit listing</button>
+        <p class="form-small">By submitting you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

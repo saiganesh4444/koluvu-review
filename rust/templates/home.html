@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="kx">
+ <section class="k-home">
+  <button class="k-link" data-tour><i data-icon="AudioLines"></i> Meet Twinny</button>
+  <div class="k-word"><h1 aria-label="Koluvu"><span>kol</span><span>uvu</span></h1>{% include 'partials/robot.html' %}</div>
+  <p>Your AI twin shares your work, finds jobs that fit and helps you prepare.</p>
+  <div class="k-row"><a class="btn btn-verm" href="/live">Browse live jobs <i data-icon="ArrowUpRight"></i></a><a class="btn btn-line" href="/twinny">Open Twinny</a><a class="k-link" href="/dashboard/twinny">Teach my Twinny ↗</a></div>
+ </section>
+ <section class="wrap k-photo"><div><h2>Practise for a role you really want.</h2><p>Turn a job description into a mock interview. Get a follow-up question and specific feedback on your answer.</p><a href="/twinny?mode=interview" class="btn btn-verm">Try the coach ↗</a></div></section>
+ <section class="wrap k-section"><div class="k-row"><h2>Explore practice roles</h2><a href="/jobs" class="k-link">All {{total_jobs}} samples ↗</a></div>
+ {% for j in featured %}{% if loop.index<=4 %}<a class="k-result" href="{{j.href}}"><div><strong>{{j.title}}</strong><p>{{j.company}} · {{j.city_name}}</p></div><span>{{j.salary_label}}</span><i data-icon="ArrowUpRight"></i></a>{% endif %}{% endfor %}</section>
+</div>
+{% endblock %}

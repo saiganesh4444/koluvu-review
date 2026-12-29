@@ -1,0 +1,62 @@
+{% set prefs=memory.prefs %}
+<section id="preferences" data-pane hidden>
+  <h2>Your voice and preferences</h2>
+  <p>Choose how Twinny answers. Save these settings, then <a class="text-link" href="/twinny?mode=recruiter">preview a conversation</a>.</p>
+  <form id="tw-prefs">
+  <div class="tw-fold">
+    <h3>How should I speak?</h3>
+    <div class="tw-grid">
+    <label>Answer style<select name="tone">{% for key,label in [('natural','My own words'),('concise','Brief'),('warm','Friendly'),('formal','Formal'),('technical','Results first')] %}<option value="{{key}}" {% if prefs.tone==key %}selected{% endif %}>{{label}}</option>{% endfor %}</select></label>
+    <label>Letter sign-off<input name="signature" maxlength="100" placeholder="Best regards," value="{{prefs.signature}}"></label>
+    </div>
+    <label>How do you introduce yourself? <textarea name="opening" maxlength="160" rows="2" placeholder="I build interfaces that patients can use on any phone.">{{prefs.opening}}</textarea></label>
+    <label>How do you start a reply? <textarea rows="3" name="phrasing" maxlength="320" placeholder="A little about me…&#10;Here’s one example.&#10;From my experience,">{{prefs.phrasing}}</textarea></label>
+    <label class="tw-tick"><input name="learn_style" type="checkbox" {% if prefs.learn_style %}checked{% endif %}>Adapt my replies to the writing in my approved answers</label>
+    <p>Current writing pattern · {{ style_hint or 'Add a few answers first' }}</p>
+    <p>Use three lines for profile, project and other answers, in that order. Leave blank to use the selected style. These phrases appear in shared replies.</p>
+    <p>Use your own words in project answers. I’ll keep your wording and use your introduction for questions about you and for letters.</p>
+  </div>
+  <div class="tw-fold">
+    <h3>When would you move?</h3>
+    <div class="tw-grid">
+    <label>Search status<select name="status">{% for key,label in [('', 'No preference'),('now','Looking now'),('later','Available later'),('selective','Only for target roles'),('paused','Pause introductions')] %}<option value="{{key}}" {% if prefs.status==key %}selected{% endif %}>{{label}}</option>{% endfor %}</select></label>
+    <label>Earliest start for “Available later”<input type="date" name="ready" value="{{prefs.ready}}"></label>
+    <label>Target roles, separated by commas<input name="roles" maxlength="350" placeholder="Platform Engineer, Developer" value="{{prefs.roles}}"></label>
+    <label>Preferred cities or remote<input name="locations" maxlength="300" placeholder="Hyderabad, Pune, Remote" value="{{prefs.locations}}"></label>
+    <label>Experience in years<input type="number" min="0" max="75" step="0.1" name="years" value="{{prefs.years or ''}}"></label>
+    <label>Minimum annual pay in ₹ lakh<input type="number" min="0" max="10000" step="0.1" name="min_lpa" value="{{prefs.min_lpa or ''}}"></label>
+    <label>Days needed to join<input type="number" min="0" max="730" name="max_days" value="{{prefs.max_days or ''}}"></label>
+    </div>
+    <p>The primary role in your profile also counts. Pausing removes existing introductions. When you resume, opt in to Scout again.</p>
+  </div>
+  <div class="tw-fold">
+    <h3>Which jobs should I skip?</h3>
+<label>Work authorization<select name="authorization">{% for key,label in [('', 'Use my profile'),('eligible','I can work in India without sponsorship'),('sponsor','I need sponsorship')] %}<option value="{{key}}" {% if prefs.authorization==key %}selected{% endif %}>{{label}}</option>{% endfor %}</select></label>
+<p>Jobs below your minimum or with a stated sponsorship conflict are skipped. Unknown details stay visible unless you choose otherwise.</p>
+{% for key,label in [('strict_location','Skip locations outside my preferences'),('strict_mode','Require my preferred work arrangement'),('strict_time','Skip incompatible start dates'),('strict_pay','Use my profile pay target as the minimum when no minimum is set'),('hide_unknown_pay','Skip listings without a recognised INR pay range'),('skip_junior','Skip jobs below my experience level')] %}
+<label class="tw-tick"><input type="checkbox" name="{{key}}" {% if prefs[key] %}checked{% endif %}>{{label}}</label>{% endfor %}
+<p><a class="text-link" href="/dashboard/jobs">See eligible and skipped jobs</a></p></div>
+<div class="tw-fold"><h3>Keep looking for me</h3>
+<p>While the local server runs, Twinny checks employer boards every 15 minutes. Pausing your search stops these scans.</p>
+<label>Minimum match score (%)<input type="number" min="1" max="100" name="alert_score" value="{{prefs.alert_score or 70}}" required></label>
+<label class="tw-tick"><input name="alerts" type="checkbox" {% if prefs.alerts %}checked{% endif %}>Show new matches in my inbox</label>
+<label class="tw-tick"><input name="assist" type="checkbox" {% if prefs.assist %}checked{% endif %}>Prepare up to three private application drafts per scan</label>
+<p>Review and send each application yourself. <a class="text-link" href="/dashboard/applications">View drafts</a></p>
+<label>Public portfolio to monitor<input type="url" name="monitor_url" placeholder="https://example.com/projects" maxlength="2048" value="{{prefs.monitor_url}}"></label>
+<label class="tw-tick"><input type="checkbox" name="refresh_site" {% if prefs.refresh_site %}checked{% endif %}>Check this site daily and ask me to review changes</label>
+<p>Only use a public site you have permission to read. Twinny checks up to five pages. Save, then open Inbox to run a check.</p></div>
+<div class="tw-fold"><h3>Who can see what?</h3>
+    {% for key,label in [('hide_company','Hide employer names in my work history'),('hide_city','Hide my city'),('hide_target','Hide my target role'),('share_status','Share my availability status in answers'),('anonymous','Show an anonymous preview after shortlisting and before approval'),('discovery','Also let employers discover my anonymous skills while preparing a matching brief')] %}
+    <label class="tw-tick"><input type="checkbox" name="{{key}}" {% if prefs[key] %}checked{% endif %}> {{label}}</label>
+    {% endfor %}
+    <div class="tw-info"><strong>Anonymous preview</strong>
+    <p>Both previews require Scout opt-in. Up to six recognised skills and your broad status if enabled. No name, employer, location, dates, email, links or free text.</p>
+    <p>{{anon_preview.skills|join(' · ') or 'No recognised skills yet'}}{% if anon_preview.status %} · {{anon_preview.status}}{% endif %}</p></div>
+    <label>Never discuss these topics or phrases<textarea name="blocked" rows="3" maxlength="1000" placeholder="Salary&#10;Project Sunrise&#10;Acme Health">{{prefs.blocked}}</textarea></label>
+    <p>Use one literal name or topic per line. Include alternate spellings. Matching excerpts are hidden. Review the public page for indirect clues.</p>
+    <label>Exclude employers from live matches and Scout<textarea name="excluded" maxlength="700" rows="2" placeholder="Company names or account email domains, one per line">{{prefs.excluded}}</textarea></label>
+    <p>Exclusions match self-reported company names and account emails. Your separate named public link stays accessible to anyone with it. <a class="text-link" href="/dashboard/profile">Manage publication, pay, notice period, relocation, links and work history</a>.</p>
+  </div>
+  <button class="btn btn-ink">Save preferences</button>
+  </form>
+</section>

@@ -1,0 +1,151 @@
+{% extends 'dashboard_base.html' %}
+{% block dash %}
+<div class="tw" data-twin>
+  <div class="tw-head">
+    <img src="/assets/img/twinny-mini.webp" alt="" width="70" height="70">
+    <div><h1>Teach Twinny</h1>
+    <p>Share the work behind your résumé. Choose what Twinny can say and who you want to meet.</p></div>
+  </div>
+  <div class="tw-consent">
+    <div><strong>Scout introductions {% if memory.enabled %}are on{% else %}are off{% endif %}</strong>
+    <p>Let Scout check your Twinny for open roles here. Before approval, employers see a count and any anonymous preview you enable. Turning this off removes current introductions from Scout.</p></div>
+    <button class="btn {% if memory.enabled %}btn-line{% else %}btn-ink{% endif %}" data-consent="{{ 'off' if memory.enabled else 'on' }}">{{ 'Turn off' if memory.enabled else 'Opt in to Scout' }}</button>
+  </div>
+  <div class="tw-row tw-quiet">
+  <span>{% if tw_published %}Your separate public page shows your name and shared facts to anyone with the link.{% else %}Your profile link is private. Scout works without publishing.{% endif %}</span>
+  <a href="/dashboard/profile" class="text-link">Sharing settings</a></div>
+  <nav class="tw-nav" aria-label="Twinny workspace">
+    <a href="#teach">Teach</a><a href="#inbox">Inbox ({{twin_pending}})</a><a href="#preferences">Preferences</a><a href="#memory">Knowledge ({{memory.facts|length}})</a><a href="/twinny?mode=recruiter">Preview answers ↗</a>
+  </nav>
+  {% include 'partials/preferences.html' %}
+  <section id="teach"  data-pane>
+    <h2>What should I know?</h2>
+    <p>{% if profile.share_experience %}Approved facts can appear in answers on your published profile and in Scout interviews. Skills also help match jobs.{% else %}Work history is hidden. New work facts stay private until you enable it. Skills still appear on your published profile.{% endif %} Keep contact details out of these answers.</p>
+    <div class="tw-launch">
+      <button class="btn btn-ink" data-guided-start>Interview me</button>
+      <button class="btn btn-line" data-source="resume">Import résumé</button>
+      <button class="btn btn-line" data-source="portfolio">Read a portfolio</button>
+    </div>
+    <details class="tw-fold" id="guided">
+      <summary>Tell my story in a conversation</summary>
+      <p>Answer in your own words. You can edit every line before I use it. With AI enabled, your answers can inform the next question.</p>
+      {% set guide='candidate' %}{% include 'partials/guided.html' %}
+    </details>
+    <details class="tw-fold" id="upload" open>
+      <summary>Learn from a résumé or portfolio</summary>
+      <div class="tw-row">
+      <label>Source<select id="import-type"><option value="resume">Résumé</option><option value="portfolio">Portfolio or website</option></select></label></div>
+      <div id="tw-web" hidden><p>Enter a public HTTPS page you have permission to use. I read the page text only. For sign-in pages or sites that need JavaScript, paste a case study or upload saved HTML.</p>
+        <label>Portfolio address<input type="url" id="portfolio-url" placeholder="https://example.com/work" value="{{profile.portfolio}}"></label>
+        <label class="tw-tick"><input type="checkbox" id="tw-crawl">Include up to four linked project or work pages from this site</label>
+        <button type="button" id="fetch-page" class="btn btn-line">Read page</button>
+      </div>
+      <p>Choose the exact lines to remember. Your original file stays out of recruiter answers.</p>
+      <div class="tw-row">
+        <label class="tw-file">Upload PDF, DOCX, text or HTML · up to 5 MB<input type="file" id="tw-file" accept=".pdf,.docx,.txt,.md,.htm,.html"></label>
+        {% if documents %}<label>Or use a saved résumé<select id="tw-doc"><option value="">Choose a résumé</option>{% for r in documents %}<option value="{{loop.index}}">{{r.name}}</option>{% endfor %}</select></label>
+        {% for r in documents %}<template id="doc-{{loop.index}}">{{r.text}}</template>{% endfor %}{% endif %}
+      </div>
+      <label>Source text<textarea id="tw-raw" rows="4" maxlength="30000" placeholder="Paste your résumé or a project summary here…"></textarea></label>
+      <button class="btn btn-ink" type="button" id="tw-extract">Review suggested facts</button>
+      <p role="status" id="tw-analysis"></p>
+      <div id="tw-review" hidden>
+        <h3>Choose what to keep</h3>
+        <p>Check each line for accuracy and privacy. You can edit it here.</p>
+        <div id="tw-identity"></div>
+        <label>Skills to add to your profile, separated by commas<input id="tw-skills" placeholder="React, Typescript, SQL"></label>
+        <div id="tw-lines"></div>
+        <div id="tw-suggestions"></div>
+        <button class="btn btn-verm" id="tw-import">Approve selected facts</button>
+      </div>
+    </details>
+    <details class="tw-fold" id="project">
+      <summary>Walk me through a project</summary>
+      <form id="tw-story">
+        <label>Which project are you proudest of?<input name="title" maxlength="120" required placeholder="Appointment booking redesign"></label>
+        <label>What problem did you notice?<textarea name="problem" rows="2" maxlength="270" required></textarea></label>
+        <label>What did you personally do?<textarea name="work" rows="2" maxlength="350" required></textarea></label>
+        <label>What changed as a result?<textarea name="result" rows="2" maxlength="270" required></textarea></label>
+        <label>What trade-off did you make? (optional)<input name="trade" maxlength="240"></label>
+        <button class="btn btn-ink">Approve project story</button>
+      </form>
+    </details>
+    <details class="tw-fold" id="manual">
+      <summary>Teach an answer or a note</summary>
+      <form data-fact>
+        <label>Question or topic<input required name="prompt" maxlength="300" placeholder="How did you make checkout faster?"></label>
+        <label>Answer in your own words<textarea name="text" required minlength="3" maxlength="1200" rows="4"></textarea></label>
+        <button class="btn btn-ink">Approve answer</button>
+      </form>
+      {% for note in profile.notes %}<form data-fact data-kind="Note" class="tw-item">
+        <label>Private profile note<input name="prompt" value="{{note.title}}" maxlength="300"></label>
+        <label>Check before sharing<textarea name="text" rows="2" maxlength="1200" required>{{note.body}}</textarea></label>
+        <button class="btn btn-line">Approve a copy for Twinny</button>
+      </form>{% endfor %}
+    </details>
+  </section>
+  <section id="inbox" data-pane hidden>
+{% set prefs=memory.prefs %}{% if prefs.alerts or prefs.assist or prefs.refresh_site or alerts or site_review.pending %}
+<div class="tw-fold"><div class="tw-row"><h3>Activity</h3>
+{% if prefs.alerts or prefs.assist or prefs.refresh_site %}<button class="btn btn-line" id="scan-now">Check now</button>{% endif %}{% if alerts %}<button class="k-link" data-update="clear_alerts">Clear updates</button>{% endif %}</div>
+<p>{{scan_status or 'New updates will appear here.'}}</p>
+{% if site_review.pending %}<div class="tw-info"><strong>Portfolio update · {{site_review.day}}</strong><p>{{site_review.pages|length}} pages read. Review new material before saving.</p>
+<template id="site-text">{{site_review.text}}</template><div class="tw-row"><button id="site-preview" class="btn btn-ink">Review text</button><button class="k-link" data-update="dismiss_site">Dismiss</button></div></div>{% endif %}
+{% for a in alerts %}<p>{{a.day}} · <a href="{{a.link}}" class="text-link" rel="noreferrer">{{a.message}}</a></p>{% endfor %}</div>{% endif %}
+    <h2>Introductions</h2>
+    <p>Check the role, the sender and the exact information below before deciding. Companies and senders are self-reported. {% if not integrations.mail %}No email is sent.{% endif %}</p>
+    {% for invite in invitations %}
+    <article class="tw-item" data-role="{{invite.id}}" data-token="{{invite.token}}">
+      {% set d=invite.details %}
+      <small>{{ 'Shared with employer' if invite.approved else 'Private until you approve' }}</small>
+      <h3>{{ d.title }} at {{d.company}}</h3>
+      <p>{{d.location}} · {{d.pay}} · {{d.start}}</p>
+      <p>{{d.summary}}</p>
+      <p>Employer account · {{invite.sender}}</p>
+      <details class="tw-fold" {% if not invite.approved %}open{% endif %}>
+        <summary>What the employer {{'sees' if invite.approved else 'will receive'}}</summary>
+        {% set report=invite.report %}{% include 'partials/report.html' %}
+      </details>
+      {% if invite.approved %}
+      <p>Withdrawal ends access here. Someone may have already copied your information.</p>
+      <button class="btn btn-line" data-decision="withdraw">Withdraw introduction</button>
+      {% else %}
+      <div class="tw-row"><button class="btn btn-ink" data-decision="approve">Share my name, email and answers</button>
+      <button class="btn btn-line" data-decision="decline">Decline</button></div>
+      {% endif %}
+    </article>
+    {% else %}<div class="tw-empty">No introductions yet. {% if memory.enabled %}New role invitations will appear here when an employer runs Scout.{% else %}Opt in above to be considered for roles.{% endif %}</div>{% endfor %}
+    <h2>Keep your Twinny current</h2>
+    <p id="refresh-availability" data-stamp="{{memory.prefs.checked}}"></p>
+
+    {% for q in prompts %}<button class="tw-prompt" data-suggest="{{q}}">{{q}} ↗</button>{% endfor %}
+    <h2>Questions for you</h2>
+    <p>Answer only what you want Twinny to remember. Approved replies inform future answers. Review any updated introduction separately.</p>
+    {% for gap in memory.questions %}
+    <form class="tw-item" data-fact data-id="{{gap.id}}">
+      <small>{{gap.origin}}</small>
+      <h3>{{gap.question}}</h3>
+      <input type="hidden" name="prompt" value="{{gap.question}}">
+      <label>Your answer<textarea required name="text" rows="3" maxlength="1200" minlength="3" placeholder="Mention the skill, what you did and what happened."></textarea></label>
+      <div class="tw-row"><button class="btn btn-ink">Teach Twinny</button><button type="button" class="btn btn-line" data-dismiss="{{gap.id}}">Dismiss</button></div>
+    </form>
+    {% else %}<div class="tw-empty">You’re caught up. When someone asks about work I don’t know yet, I’ll ask you here.</div>{% endfor %}
+  </section>
+  <section id="memory" data-pane hidden>
+{% if reviews %}<div class="tw-info"><strong>Check your saved information</strong>{% for r in reviews %}<p>{{r}}</p>{% endfor %}</div>{% endif %}
+    <h2>What I know</h2>
+    <p>I use your approved facts below alongside your <a class="text-link" href="/dashboard/profile">profile, skills and completed stories</a>. Private interview practice stays separate. Corrections may require fresh approval for an introduction.</p>
+    {% if profile.skills %}<p class="tw-skills">{{profile.skills|join(' · ')}}</p>{% endif %}
+    {% for f in memory.facts|reverse %}
+      <details class="tw-fold"><summary>{{f.kind}} · {{ f.prompt or f.text[:90] }}</summary>
+        <form data-fact data-id="{{f.id}}" data-kind="{{f.kind}}">
+          <label>Topic<input name="prompt" maxlength="300" value="{{f.prompt}}"></label>
+          <label>Approved fact<textarea required name="text" minlength="3" rows="4" maxlength="1200">{{f.text}}</textarea></label>
+          <div class="tw-row"><button class="btn btn-ink">Save correction</button><button type="button" class="btn btn-line" data-remove="{{f.id}}">Forget fact</button></div>
+        </form>
+      </details>
+    {% else %}<div class="tw-empty">No extra facts yet. <a class="text-link" href="#teach">Add a résumé or project</a> to get started.</div>{% endfor %}
+  </section>
+</div>
+<script type="module" src="/assets/twin.js"></script>
+{% endblock %}

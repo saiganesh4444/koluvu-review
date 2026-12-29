@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="wrap kx k-notice">Practice listing · No applications are sent. <a class="k-link" href="/live">View live jobs ↗</a></div>
+<section class="page-hero city-hero">
+  <div class="wrap city-hero-grid">
+    <div>
+      <p class="crumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="/jobs">Jobs</a> <span aria-hidden="true">/</span> {{ city.name }}</p>
+      <h1 class="page-title">Jobs in {{ city.name }}</h1>
+      <p class="page-lede">{{ city.blurb }}</p>
+      <ul class="hero-facts hero-facts-tight" aria-label="{{ city.name }} in numbers">
+        <li><strong>{{ total_here }}</strong><span>practice roles</span></li>
+        <li><strong>{{ city.state }}</strong><span>state</span></li>
+        <li><strong>27 Dec 2026</strong><span>last checked</span></li>
+      </ul>
+    </div>
+    <figure class="city-hero-art" data-tilt data-zoom>
+      <img src="{{ city.image }}" width="1344" height="756" alt="{{ city.name }} city view." fetchpriority="high">
+      <figcaption>{{ city.tagline }}</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="sec sec-listing">
+  <div class="wrap">
+    {% include "partials/listing.html" %}
+  </div>
+</section>
+
+<section class="sec sec-other-cities">
+  <div class="wrap">
+    <h2 class="sec-title sec-title-sm">Practice roles in other cities</h2>
+    <ul class="other-cities">
+      {% for c in cities %}{% if c.slug != city.slug %}
+      <li><a href="/jobs/jobs-in-{{ c.slug }}"><strong>{{ c.name }}</strong><span>{{ c.count }} roles</span><span class="other-go" aria-hidden="true">→</span></a></li>
+      {% endif %}{% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section class="sec sec-final">
+  <div class="wrap final-band">
+    <h2>New roles in {{ city.name }}, ranked for you.</h2>
+    <p>Make a free Twinny and every {{ city.name }} role gets a fit score with the reasons behind it.</p>
+    <div class="final-cta">
+      <a class="btn btn-verm btn-lg" href="/signup">Make your Twinny <span class="btn-arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn-line btn-lg" href="/ats-resume-checker">Score my resume free</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

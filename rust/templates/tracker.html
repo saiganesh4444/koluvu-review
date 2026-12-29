@@ -1,0 +1,96 @@
+{% extends "dashboard_base.html" %}
+{% block dash %}
+<div class="dash-head">
+  <div>
+    <h1 class="dash-title">Your tracker</h1>
+    <p class="dash-lede">Move each role through the stages. Saved and applied roles from Koluvu arrive here on their own.</p>
+  </div>
+  <div class="dash-head-actions">
+    <a class="btn btn-line" href="/dashboard/jobs">Find roles to add</a>
+  </div>
+</div>
+
+{% if error %}
+<div class="form-alert" role="alert">{{ error }}</div>
+{% endif %}
+
+<details class="add-card" id="add"{% if tracker_total == 0 %} open{% endif %}>
+  <summary>Add a role you found elsewhere</summary>
+  <form class="form-card form-card-flat" method="post" action="/dashboard/tracker/add" novalidate>
+    <div class="field-row">
+      <div class="field">
+        <label for="t-title">Role title</label>
+        <input id="t-title" name="title" type="text" maxlength="120" placeholder="e.g. Product Designer" required>
+      </div>
+      <div class="field">
+        <label for="t-company">Company</label>
+        <input id="t-company" name="company" type="text" maxlength="90" placeholder="e.g. Trellis Design Studio" required>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="t-link">Link <span class="optional">Optional</span></label>
+        <input id="t-link" name="link" type="url" maxlength="500" placeholder="https://">
+      </div>
+      <div class="field">
+        <label for="t-stage">Stage</label>
+        <select id="t-stage" name="stage">
+          {% for st in stages %}<option value="{{ st.key }}"{% if st.key == "saved" %} selected{% endif %}>{{ st.label }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="t-note">Note <span class="optional">Optional</span></label>
+      <input id="t-note" name="note" type="text" maxlength="400" placeholder="Recruiter name, next step, interview date…">
+    </div>
+    <button class="btn btn-ink" type="submit">Add to tracker</button>
+  </form>
+</details>
+
+{% if tracker_total == 0 %}
+<div class="empty-panel">
+  <h2>Your tracker is empty.</h2>
+  <p>Save or apply to a role from your matches, or add a role you found on another site using the form above.</p>
+  <a class="btn btn-ink" href="/dashboard/jobs?tab=recommended">See best matches</a>
+</div>
+{% else %}
+<div class="kx" id="insights"></div><div class="board-wrap">
+<div class="board" role="list" aria-label="Tracker columns">
+  {% for col in columns %}
+  <section class="board-col" role="listitem" aria-labelledby="col-{{ col.key }}">
+    <h2 class="board-h" id="col-{{ col.key }}">{{ col.label }} <span>{{ col.items|length }}</span></h2>
+    {% if col.items %}
+    <ul class="board-list">
+      {% for it in col.items %}
+      <li class="board-card">
+        <h3 class="board-title">{% if it.is_job %}<a href="{{ it.link }}">{{ it.title }}</a>{% elif it.link %}<a href="{{ it.link }}" rel="nofollow noopener" target="_blank">{{ it.title }}</a>{% else %}{{ it.title }}{% endif %}</h3>
+        <p class="board-company">{{ it.company }}{% if it.city %} <span class="muted">· {{ it.city }}</span>{% endif %}</p>
+        {% if it.note %}<p class="board-note">{{ it.note }}</p>{% endif %}
+        <label class="k-reminder">Follow up on<input type="date" data-due="{{ it.id }}" aria-label="Follow up with {{ it.company }}"></label><a href="/twinny?mode=interview&amp;track={{ it.id }}" class="text-link">Practise an interview</a>
+        <form class="board-move" method="post" action="/dashboard/tracker/status">
+          <input type="hidden" name="item_id" value="{{ it.id }}">
+          <label class="sr-only" for="stage-{{ it.id }}">Move {{ it.title }} to stage</label>
+          <select id="stage-{{ it.id }}" name="stage">
+            {% for st in stages %}<option value="{{ st.key }}"{% if st.key == col.key %} selected{% endif %}>{{ st.label }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-ink btn-sm" type="submit">Move</button>
+        </form>
+        <div class="board-links">
+          {% if it.is_job %}<a class="text-link" href="{{ it.link }}">View role <span aria-hidden="true">→</span></a>{% elif it.link %}<a class="text-link" href="{{ it.link }}" rel="nofollow noopener" target="_blank">Open link <span aria-hidden="true">→</span></a>{% endif %}
+          <form method="post" action="/dashboard/tracker/remove" class="inline-form">
+            <input type="hidden" name="item_id" value="{{ it.id }}">
+            <button class="mini-link mini-link-danger" type="submit">Remove</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="board-empty">Nothing here yet.</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+</div>
+{% endif %}
+{% endblock %}

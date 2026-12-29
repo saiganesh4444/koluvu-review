@@ -1,0 +1,109 @@
+const store = new Promise((resolve, reject) => {
+  const req = indexedDB.open('koluvu-review-local-v1', 1);
+  req.onupgradeneeded = () => req.result.createObjectStore('site');
+  req.onsuccess = () => resolve(req.result);
+  req.onerror = () => reject(req.error);
+});
+async function record(key, value) {
+  const db = await store;
+  return new Promise((resolve, reject) => {
+    const write = value !== undefined;
+    const tx = db.transaction('site', write ? 'readwrite' : 'readonly');
+    const data = tx.objectStore('site');
+    const request = write ? data.put(value, key) : data.get(key);
+    tx.oncomplete = () => resolve(request.result);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+async function download(url, limit, timeout) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    const response = await fetch(url, {
+      credentials: 'omit', mode: 'cors', referrerPolicy: 'no-referrer',
+      redirect: 'error', signal: controller.signal
+    });
+    if (!response.ok || Number(response.headers.get('content-length')) > limit) return '';
+    let size = 0, result = '';
+    const decoder = new TextDecoder();
+    const stream = response.body.getReader();
+    for (;;) {
+      const part = await stream.read();
+      if (part.done) break;
+      size += part.value.byteLength;
+      if (size > limit) { await stream.cancel(); return ''; }
+      result += decoder.decode(part.value, {stream:true});
+    }
+    return result + decoder.decode();
+  } catch { return ''; }
+  finally { clearTimeout(timer); }
+}
+
+async function portfolio(call, raw, crawl) {
+  call(7, []);
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' || url.port || url.username || url.password ||
+        !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(url.hostname) ||
+        /\.(localhost|internal|local|test)$/i.test(url.hostname)) return;
+    const html = await download(url, 900000, 9000);
+    if (!html) return;
+    const pages = [[url.href, html]];
+    const links = call(7, pages);
+    if (!crawl) return;
+    const more = await Promise.all(links.slice(0, 3).map(async link =>
+      [link, new URL(link).origin === url.origin ? await download(link, 500000, 6000) : '']));
+    const all=pages.concat(more.filter(([,body])=>body));
+    call(7,all);
+    return all;
+  } catch { call(7, []); }
+}
+
+let loadedUntil = 0, loadedJobs = [];
+async function loadJobs(call, boards) {
+  if (loadedUntil > Date.now()) return loadedJobs;
+  const cache = await record('boards');
+  if (cache && cache.until > Date.now()) {
+    call(6, cache.rows);
+    loadedUntil = cache.until;
+    loadedJobs = cache.rows;
+    return loadedJobs;
+  }
+  const queue = boards.slice(), rows = [];
+  const india = /\b(india|hyderabad|bengaluru|bangalore|pune|chennai|mumbai|delhi|gurugram|gurgaon|noida|kolkata|ahmedabad|kochi|jaipur)\b/i;
+  const deadline = Date.now() + 22000;
+  async function collect() {
+    while (queue.length && Date.now() < deadline) {
+      const [key, name] = queue.shift();
+      const lever = key.startsWith('lever-');
+      const url = lever ? 'https://api.lever.co/v0/postings/' + key.slice(6) + '?mode=json'
+        : 'https://boards-api.greenhouse.io/v1/boards/' + key + '/jobs?content=true';
+      const text = await download(url, 40000000, Math.min(deadline - Date.now(), 9000));
+      if (!text) continue;
+      let data;
+      try { data = JSON.parse(text); } catch { continue; }
+      const posts = lever ? data : data?.jobs;
+      if (!Array.isArray(posts)) continue;
+      const selected = posts.filter(r => india.test(lever ? r.categories?.location : r.location?.name));
+      if (selected.length) rows.push(...call(5, [key, name, lever ? selected : {jobs:selected}]));
+    }
+  }
+  await Promise.all(Array.from({length: 6}, collect));
+  rows.sort((a,b) => String(b.updated).localeCompare(String(a.updated)) || a.url.localeCompare(b.url));
+  const seen = new Set();
+  const jobs = rows.filter(j => {
+    const key = j.url.split('#')[0].replace(/\/$/, '');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  loadedUntil = Date.now() + (jobs.length ? 900000 : 30000);
+  call(6, jobs);
+  if (jobs.length) {
+    try { await record('boards', {until:loadedUntil, rows:jobs}); }
+    catch { /* a full cache must not prevent live matches */ }
+  }
+  loadedJobs=jobs;
+  return jobs;
+}

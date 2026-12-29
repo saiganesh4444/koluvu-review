@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="wrap kx k-notice">Practice listing · No applications are sent. <a class="k-link" href="/live">View live jobs ↗</a></div>
+<section class="job-head">
+  <div class="wrap">
+    <p class="crumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="/jobs">Jobs</a> <span aria-hidden="true">/</span> <a href="/jobs/jobs-in-{{ city.slug }}">{{ city.name }}</a> <span aria-hidden="true">/</span> {{ job.title }}</p>
+    <div class="job-head-grid">
+      <div class="job-title-wrap">
+        <span class="job-avatar" aria-hidden="true">{{ job.initials }}</span>
+        <div>
+          <h1 class="job-title">{{ job.title }}</h1>
+          <p class="job-sub"><strong>{{ job.company }}</strong> <span class="dot-sep" aria-hidden="true">·</span> {{ city.name }} <span class="dot-sep" aria-hidden="true">·</span> Posted {{ job.posted_label }}</p>
+        </div>
+      </div>
+      <ul class="job-chips" aria-label="Role summary">
+        <li class="job-chip job-chip-pay">{{ job.salary_label }}</li>
+        <li class="job-chip">{{ job.exp_long }}</li>
+        <li class="job-chip">{{ job.mode_label }}</li>
+        <li class="job-chip">Full-time</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-job">
+  <div class="wrap"><a class="btn btn-ink" href="/twinny?job={{ job.id }}&mode=interview">Practise for this role ↗</a></div><div class="wrap job-grid">
+    <div class="job-main">
+      {% if job.passed %}
+      <div class="banner banner-neutral" role="status"><strong>You passed on this role.</strong> It is hidden from your matches. <form method="post" action="/jobs/actions/save/{{ job.id }}" class="inline-form"><input type="hidden" name="next" value="{{ job.href }}"><button class="text-link" type="submit">Bring it back</button></form></div>
+      {% endif %}
+
+      <h2 class="job-h2">About the role</h2>
+      <p class="job-p">{{ job.summary }}</p>
+
+      <h2 class="job-h2">What you will do</h2>
+      <ul class="job-list">
+        {% for r in job.responsibilities %}<li>{{ r }}</li>{% endfor %}
+      </ul>
+
+      <h2 class="job-h2">Skills the team asked for</h2>
+      <ul class="skill-cloud" aria-label="Skills">
+        {% for s in job.skills %}<li>{{ s }}</li>{% endfor %}
+      </ul>
+
+      <h2 class="job-h2">Nice to have</h2>
+      <ul class="skill-cloud skill-cloud-soft" aria-label="Nice to have skills">
+        {% for s in job.nice_to_have %}<li>{{ s }}</li>{% endfor %}
+      </ul>
+
+      <h2 class="job-h2">Pay, place and time</h2>
+      <dl class="job-facts">
+        <div><dt>Pay</dt><dd>{{ job.salary_label }} (yearly, before tax)</dd></div>
+        <div><dt>Experience</dt><dd>{{ job.exp_long }}</dd></div>
+        <div><dt>Work mode</dt><dd>{{ job.mode_label }}</dd></div>
+        <div><dt>Location</dt><dd>{{ city.name }}, {{ city.state }}</dd></div>
+        <div><dt>Posted</dt><dd>{{ job.posted_label }} <span class="muted">(ref KV-{{ job.id }})</span></dd></div>
+      </dl>
+
+      <div class="job-disclaimer">
+        <p><strong>Sample role.</strong> Use this description to practise. Visit Live jobs to apply through an employer.</p>
+      </div>
+    </div>
+
+    <aside class="job-aside" aria-label="Actions and match">
+      <div class="apply-card">
+        {% if job.applied %}
+        <p class="apply-state apply-done"><span aria-hidden="true">✓</span> Applied. It is in your tracker.</p>
+        <a class="btn btn-ink btn-block" href="/dashboard/tracker">Open your tracker</a>
+        {% else %}
+        <form method="post" action="/jobs/actions/apply/{{ job.id }}">
+          <input type="hidden" name="next" value="{{ job.href }}">
+          <button class="btn btn-verm btn-block btn-lg" type="submit">Mark as applied</button>
+        </form>
+        <p class="apply-note">Applying marks the role as applied and adds it to your tracker. {% if not signed_in %}You will be asked to sign in first.{% endif %}</p>
+        {% endif %}
+        <div class="apply-row">
+          <form method="post" action="/jobs/actions/save/{{ job.id }}">
+            <input type="hidden" name="next" value="{{ job.href }}">
+            <button class="btn btn-line btn-sm" type="submit">{% if job.saved %}Saved ✓{% else %}Save role{% endif %}</button>
+          </form>
+          <form method="post" action="/jobs/actions/pass/{{ job.id }}">
+            <input type="hidden" name="next" value="{{ job.href }}">
+            <button class="btn btn-line btn-sm" type="submit">Not for me</button>
+          </form>
+          <button class="btn btn-line btn-sm" type="button" data-copy="{{ canonical }}" data-copy-label="Link copied">Share role</button>
+        </div>
+        {% if not signed_in %}<p class="apply-note"><a class="text-link" href="/signup?next={{ next_enc }}">Make a Twinny</a> to see your fit score for this role.</p>{% endif %}
+      </div>
+
+      {% if job.match_label %}
+      <div class="match-card">
+        <div class="match-top">
+          <div class="dial" data-dial="{{ job.match_score }}">
+            <svg viewBox="0 0 120 120" width="112" height="112" aria-hidden="true" focusable="false">
+              <circle cx="60" cy="60" r="50" class="dial-bg"></circle>
+              <circle cx="60" cy="60" r="50" class="dial-fg" data-ring></circle>
+            </svg>
+            <span class="dial-num"><strong data-dial-num>{{ job.match_score }}</strong><em>/100</em></span>
+          </div>
+          <div>
+            <p class="match-k">Your match</p>
+            <p class="match-label">{{ job.match_label }}</p>
+            <p class="match-note">Scored by Koluvu from your Twinny.</p>
+          </div>
+        </div>
+        <ul class="reasons">
+          {% for r in job.match_reasons %}
+          <li class="reason{% if r.ok %} reason-ok{% endif %}"><span class="reason-mark" aria-hidden="true">{% if r.ok %}✓{% else %}!{% endif %}</span><span>{{ r.text }}</span></li>
+          {% endfor %}
+        </ul>
+        <a class="text-link" href="/dashboard/profile">Improve your match in your Twinny <span aria-hidden="true">→</span></a>
+      </div>
+      {% else %}
+      <div class="match-card match-card-empty">
+        <p class="match-k">Your fit score</p>
+        <p class="match-empty">Make a Twinny and this role gets a score out of 100, with the reasons behind it.</p>
+        <a class="btn btn-ink btn-block" href="/signup?next={{ next_enc }}">Make your Twinny</a>
+      </div>
+      {% endif %}
+
+      <div class="aside-city">
+        <img src="{{ city.image }}" width="1344" height="756" loading="lazy" alt="{{ city.name }}.">
+        <p><strong>More roles in {{ city.name }}</strong><a class="text-link" href="/jobs/jobs-in-{{ city.slug }}">See all {{ city.count }} <span aria-hidden="true">→</span></a></p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+{% if similar %}
+<section class="sec sec-similar">
+  <div class="wrap">
+    <h2 class="sec-title sec-title-sm">Similar roles in {{ city.name }}</h2>
+    <div class="tickets">
+      {% for j in similar %}
+      {% include "partials/job_card.html" %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="sec sec-final">
+  <div class="wrap final-band">
+    <h2>Want a score like this on every role?</h2>
+    <p>Make a free Twinny and Koluvu ranks all {{ total_jobs }} practice roles for you, with the reasons in plain words.</p>
+    <div class="final-cta">
+      <a class="btn btn-verm btn-lg" href="/signup">Make your Twinny <span class="btn-arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn-line btn-lg" href="/jobs">Browse all roles</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

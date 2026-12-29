@@ -1,0 +1,44 @@
+<footer class="site-foot">
+  <div class="wrap foot-top">
+    <div class="foot-brand">
+      <a class="brand brand-light" href="/" aria-label="Koluvu home">
+        <span class="brand-word">koluvu<span>.</span></span>
+      </a>
+      <p class="foot-line">Your AI career companion.</p>
+      <p class="foot-small">Made in Bengaluru by Craftful Technologies LLP.</p>
+    </div>
+    <nav class="foot-cols" aria-label="Footer">
+      <div class="foot-col">
+        <h2>Find work</h2>
+        <ul>
+          <li><a href="/live">Live jobs</a></li><li><a href="/jobs">Practice roles <span class="foot-count">{{ total_jobs }}</span></a></li>
+          {% for c in footer_cities %}<li><a href="/jobs/jobs-in-{{ c.slug }}">Jobs in {{ c.name }} <span class="foot-count">{{ c.count }}</span></a></li>{% endfor %}
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h2>Free tools</h2>
+        <ul>
+          <li><a href="/ats-resume-checker">ATS resume checker</a></li>
+          <li><a href="/jobs-matching-my-resume">Jobs matching my resume</a></li>
+          <li><a href="/resume-job-description-matcher">Resume and JD matcher</a></li>
+          <li><a href="/twinny">Meet Twinny</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h2>Company</h2>
+        <ul>
+          <li><a href="/hire">Scout for employers</a></li>
+          <li><a href="/students">Students</a></li>
+          <li><a href="/creators">Creators programme</a></li>
+          <li><a href="/about">About Koluvu</a></li>
+          <li><a href="/contact">Contact</a></li>
+        </ul>
+      </div>
+    </nav>
+  </div>
+  <div class="wrap foot-bottom">
+    <p>© {{ year }} Craftful Technologies LLP · Bengaluru, India</p>
+    <p class="foot-links"><a href="/privacy">Privacy</a><span aria-hidden="true">·</span><a href="/terms">Terms</a><span aria-hidden="true">·</span><a href="mailto:help@koluvu.ai">help@koluvu.ai</a></p>
+    <p class="foot-rust">Server-rendered in Rust. No browser framework.</p>
+  </div>
+</footer>

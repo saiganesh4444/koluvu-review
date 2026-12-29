@@ -1,0 +1,116 @@
+{% extends "dashboard_base.html" %}
+{% block dash %}
+<div class="dash-head">
+  <div>
+    <h1 class="dash-title">Good to see you, {{ user.first }}.</h1>
+    <p class="dash-lede">Your job search and next steps for today.</p>
+  </div>
+  <div class="dash-head-actions">
+    <a class="btn btn-verm" href="/dashboard/jobs">See matched jobs</a>
+    <a class="btn btn-line" href="/dashboard/applications">Review applications</a>
+  </div>
+</div>
+
+{% if tw_completion < 60 %}
+<div class="banner banner-warn" role="status"><strong>Your Twinny is {{ tw_completion }}% complete.</strong> Add the basics and your matches get sharper. <a class="text-link" href="/onboarding">Finish setup</a> or <a class="text-link" href="/dashboard/twinny#upload">build from a résumé</a></div>
+{% endif %}
+
+{% if twin_pending %}<div class="banner"><a class="text-link" href="/dashboard/twinny#inbox">Open Twinny inbox · {{twin_pending}} waiting</a></div>{% endif %}
+<div id="today" class="kx"></div>
+<section class="dash-sec" aria-labelledby="qa-h">
+  <h2 class="dash-h" id="qa-h">Quick actions</h2>
+  <div class="tool-teasers quick-teasers">
+    <a class="tool-teaser" href="/dashboard/resumes#build"><strong>Build a resume</strong><span>Tailor a resume or cover letter to a practice role in one click.</span></a>
+    <a class="tool-teaser" href="/dashboard/profile#try"><strong>Try your Twinny</strong><span>Ask it what a recruiter would ask, before you publish.</span></a>
+    <a class="tool-teaser" href="/dashboard/jobs?tab=auto"><strong>Practice Auto Apply</strong><span>Review sample roles above your match score.</span></a>
+    <a class="tool-teaser" href="/dashboard/tracker#add"><strong>Add a job link</strong><span>Track a role you found on LinkedIn, Naukri or a company site.</span></a>
+  </div>
+</section>
+
+<div class="dash-cols">
+  <section class="dash-card" aria-labelledby="steps-h">
+    <h2 class="dash-h" id="steps-h">Next best steps</h2>
+    <ol class="step-list">
+      {% for s in steps %}
+      <li>
+        <span class="step-n" aria-hidden="true">{{ loop.index }}</span>
+        <p>{{ s.text }}</p>
+        <a class="text-link" href="{{ s.href }}">{{ s.cta }} <span aria-hidden="true">→</span></a>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <section class="dash-card dash-tw-card" aria-labelledby="tw-h">
+    <div class="dash-card-head">
+      <h2 class="dash-h" id="tw-h">Your Twinny</h2>
+      <span class="mini-pill{% if tw_published %} mini-pill-on{% endif %}">{% if tw_published %}Public{% else %}Private{% endif %}</span>
+    </div>
+    {% if tw.headline %}
+    <p class="tw-headline">{{ tw.headline }}</p>
+    <p class="tw-meta">{{ tw.city }}{% if tw.target_role %} <span class="dot-sep" aria-hidden="true">·</span> Looking for {{ tw.target_role }}{% endif %}</p>
+    <ul class="ticket-skills" aria-label="Skills">
+      {% for s in tw.skills %}{% if loop.index <= 6 %}<li>{{ s }}</li>{% endif %}{% endfor %}
+    </ul>
+    {% else %}
+    <p class="tw-meta">Your Twinny is empty. Add a headline, summary and skills so your matches get sharper and employers can find you.</p>
+    {% endif %}
+    <div class="meter meter-wide" role="img" aria-label="Twinny {{ tw_completion }} percent complete"><span style="width: {{ tw_completion }}%"></span></div>
+    <p class="dash-small">{{ tw_completion }}% complete. Publish needs at least 60%.</p>
+    <div class="dash-card-actions">
+      <a class="btn btn-ink btn-sm" href="/dashboard/profile">Edit Twinny</a>
+      {% if tw_published %}<a class="btn btn-line btn-sm" href="/twinny/{{ tw_slug }}">View public page</a>{% endif %}
+    </div>
+  </section>
+</div>
+
+<section class="dash-sec kx kv-live" aria-labelledby="recs-h">
+<div class="k-row"><h2 class="dash-h" id="recs-h">Top live matches</h2><a class="text-link" href="/dashboard/jobs">See all live jobs →</a></div>
+<div id="openings" data-limit="3"><p class="k-note">Checking employer boards…</p></div><script type="module" src="/assets/live.js"></script>
+<a class="k-link" href="/dashboard/jobs?tab=recommended">Browse practice roles →</a>
+</section>
+<section class="dash-sec" aria-labelledby="recent-h">
+  <div class="dash-sec-head">
+    <h2 class="dash-h" id="recent-h">Latest in your tracker</h2>
+    <a class="text-link" href="/dashboard/tracker">Open tracker <span aria-hidden="true">→</span></a>
+  </div>
+  {% if recent %}
+  <div class="table-wrap">
+    <table class="dash-table">
+      <caption class="sr-only">Your three most recent tracker items</caption>
+      <thead><tr><th scope="col">Role</th><th scope="col">Company</th><th scope="col">Stage</th><th scope="col">Added</th></tr></thead>
+      <tbody>
+        {% for t in recent %}
+        <tr>
+          <th scope="row">{% if t.internal %}<a href="{{ t.link }}">{{ t.title }}</a>{% else %}{{ t.title }}{% endif %}</th>
+          <td>{{ t.company }}{% if t.city %} <span class="muted">· {{ t.city }}</span>{% endif %}</td>
+          <td><span class="stage-tag stage-{{ t.stage }}">{{ t.stage_label }}</span></td>
+          <td>{{ t.added }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="dash-small">Nothing in the tracker yet. Save a role from your matches and it will show up here.</p>
+  {% endif %}
+</section>
+
+<section class="dash-sec dash-tools" aria-labelledby="tools-h">
+  <h2 class="dash-h" id="tools-h">Free tools in your workspace</h2>
+  <div class="tool-teasers">
+    <a class="tool-teaser" href="/ats-resume-checker">
+      <strong>ATS resume checker</strong>
+      <span>Score a resume against any job post out of 100, with the missing words listed.</span>
+    </a>
+    <a class="tool-teaser" href="/dashboard/resumes">
+      <strong>Saved resumes ({{ resume_count }})</strong>
+      <span>Keep your master resumes in one place. Paste one, score it, send it.</span>
+    </a>
+    <a class="tool-teaser" href="/jobs-matching-my-resume">
+      <strong>Jobs matching my resume</strong>
+      <span>Compare a resume with a practice role before you spend time on an application.</span>
+    </a>
+  </div>
+</section>
+{% endblock %}

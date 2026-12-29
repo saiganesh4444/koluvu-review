@@ -1,0 +1,112 @@
+{% extends "dashboard_base.html" %}
+{% block dash %}
+<a href="/twinny?mode=resume" class="btn btn-ink">Optimise a résumé with Twinny ↗</a>
+<div class="dash-head">
+  <div>
+    <h1 class="dash-title">Resumes</h1>
+    <p class="dash-lede">Keep your master resumes here. They live in your workspace only: no recruiter can see them.</p>
+  </div>
+  <div class="dash-head-actions">
+    <a class="btn btn-line" href="/ats-resume-checker">Open ATS checker</a>
+  </div>
+</div>
+
+<div class="tw tw-compose">{% include 'partials/documents.html' %}</div>
+<section class="dash-card build-card" id="build" aria-labelledby="build-h">
+  <h2 class="dash-h" id="build-h">Build with Twinny</h2>
+  <p class="dash-small">Turn your Twinny into a resume, tailor it to a sample role, or draft a cover letter. Every file is saved below and stays private.</p>
+  <div class="build-grid">
+    <form method="post" action="/dashboard/resumes/build" class="build-form">
+      <input type="hidden" name="action" value="from_twinny">
+      <h3 class="build-h">Resume from my Twinny</h3>
+      <p class="dash-small">Uses your headline, summary, skills, experience and highlights.</p>
+      <button class="btn btn-ink btn-sm" type="submit">Generate resume</button>
+    </form>
+    <form method="post" action="/dashboard/resumes/build" class="build-form">
+      <input type="hidden" name="action" value="tailor">
+      <h3 class="build-h">Tailor resume to a role</h3>
+      <div class="field">
+        <label for="rt-job">Role</label>
+        <select id="rt-job" name="job_id" required>
+          <option value="">Choose a sample role…</option>
+          {% for j in jobs %}<option value="{{ j.id }}">{{ j.label }}</option>{% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-ink btn-sm" type="submit">Tailor resume</button>
+    </form>
+    <form method="post" action="/dashboard/resumes/build" class="build-form">
+      <input type="hidden" name="action" value="cover">
+      <h3 class="build-h">Cover letter</h3>
+      <div class="field">
+        <label for="cl-job">Role</label>
+        <select id="cl-job" name="job_id" required>
+          <option value="">Choose a sample role…</option>
+          {% for j in jobs %}<option value="{{ j.id }}">{{ j.label }}</option>{% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-ink btn-sm" type="submit">Draft cover letter</button>
+    </form>
+  </div>
+</section>
+
+<div class="resume-grid">
+  <section aria-labelledby="saved-h">
+    <h2 class="dash-h" id="saved-h">Saved documents <span class="muted">({{ resume_count }} of 10 · {{ doc_count }} resumes · {{ cover_count }} cover letters)</span></h2>
+    {% if resumes %}
+    <ul class="resume-list">
+      {% for r in resumes %}
+      <li class="resume-card">
+        <div class="resume-head">
+          <div>
+            <h3>{{ r.name }} <span class="mini-pill">{% if r.is_cover %}Cover letter{% else %}Resume{% endif %}</span></h3>
+            <p class="resume-meta">{{ r.chars }} characters · added {{ r.added }}</p>
+          </div>
+          <div class="resume-actions">
+            <a class="mini-link" href="/dashboard/resumes/print/{{ r.id }}" target="_blank" rel="noopener">Print view</a>
+            <form method="post" action="/dashboard/resumes/delete" class="inline-form">
+              <input type="hidden" name="resume_id" value="{{ r.id }}">
+              <button class="mini-link mini-link-danger" type="submit">Delete</button>
+            </form>
+          </div>
+        </div>
+        <p class="resume-preview">{{ r.preview }}…</p>
+        <details class="resume-full">
+          <summary>Read full text</summary>
+          <pre>{{ r.text }}</pre>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-panel empty-panel-tight">
+      <h3>No saved resumes yet.</h3>
+      <p>Paste your resume in the form to keep a master copy. Use it with the ATS checker or when you tailor a version for a role.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="dash-card" aria-labelledby="add-h">
+    <h2 class="dash-h" id="add-h">Add a resume</h2>
+    <form method="post" action="/dashboard/resumes" novalidate>
+      <div class="field">
+        <label for="r-file">Import a plain-text file <span class="optional">Optional</span></label>
+        <input id="r-file" name="file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" data-resume-file aria-describedby="r-file-hint">
+        <p class="field-hint" id="r-file-hint">Use .txt or .md files. For a PDF or Word file, open it and paste the text below.</p>
+        <p class="field-error" data-file-msg role="alert" hidden></p>
+      </div>
+      <div class="field">
+        <label for="r-name">Name</label>
+        <input id="r-name" name="name" type="text" maxlength="60" value="{{ values.name }}" placeholder="e.g. Frontend Engineer — master"{% if errors.name %} aria-invalid="true" aria-describedby="r-name-err"{% endif %}>
+        {% if errors.name %}<p class="field-error" id="r-name-err" role="alert">{{ errors.name }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="r-text">Resume text</label>
+        <textarea id="r-text" name="text" rows="12" spellcheck="true" placeholder="Paste plain text here…" aria-describedby="r-text-hint{% if errors.text %} r-text-err{% endif %}"{% if errors.text %} aria-invalid="true"{% endif %}>{{ values.text }}</textarea>
+        <p class="field-hint" id="r-text-hint">Between 80 and 20,000 characters. Plain text is fine.</p>
+        {% if errors.text %}<p class="field-error" id="r-text-err" role="alert">{{ errors.text }}</p>{% endif %}
+      </div>
+      <button class="btn btn-verm btn-block" type="submit">Save resume</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

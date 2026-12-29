@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-hero">
+  <div class="wrap">
+    <p class="crumb"><a href="/dashboard">Workspace</a> <span aria-hidden="true">/</span> Set up</p>
+    <h1 class="page-title">Let us finish your Twinny.</h1>
+    <p class="page-lede">Fill these basics once. Your match scores, your public Twinny and your resumes all use them. Nothing is public until you press Publish.</p>
+  </div>
+</section>
+
+<section class="sec sec-listing">
+  <div class="wrap onboard-grid">
+    <form class="form-card profile-form" method="post" action="/onboarding" novalidate>
+      <p><a class="btn btn-line" href="/dashboard/twinny#upload">Start from my résumé</a></p>
+      <fieldset class="form-set">
+        <legend>The basics</legend>
+        <div class="field">
+          <label for="o-headline">Headline</label>
+          <input id="o-headline" name="headline" type="text" maxlength="90" value="{{ values.headline }}" placeholder="e.g. Frontend Engineer · React, TypeScript, accessibility">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="o-target">Target role</label>
+            <input id="o-target" name="target_role" type="text" maxlength="80" value="{{ values.target_role }}" placeholder="e.g. Frontend Engineer">
+          </div>
+          <div class="field">
+            <label for="o-city">City</label>
+            <select id="o-city" name="city">
+              <option value="">Choose your city…</option>
+              {% for c in city_options %}<option value="{{ c.slug }}"{% if values.city == c.slug %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="o-band">Experience band</label>
+            <select id="o-band" name="exp_band">
+              {% for b in bands %}<option value="{{ b.key }}"{% if values.exp_band == b.key %} selected{% endif %}>{{ b.label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="o-mode">Preferred work mode</label>
+            <select id="o-mode" name="work_mode">
+              {% for m in work_modes %}<option value="{{ m.key }}"{% if values.work_mode == m.key %} selected{% endif %}>{{ m.label }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-set">
+        <legend>Your summary and skills</legend>
+        <div class="field">
+          <label for="o-summary">In your own words</label>
+          <textarea id="o-summary" name="summary" rows="4" maxlength="1000" placeholder="What do you do, what are you good at, and what do you want next?">{{ values.summary }}</textarea>
+        </div>
+        <div class="field">
+          <label for="o-skills">Skills</label>
+          <input id="o-skills" name="skills" type="text" value="{{ values.skills }}" placeholder="React, TypeScript, CSS, Accessibility">
+        </div>
+      </fieldset>
+
+      <fieldset class="form-set">
+        <legend>Experience and education</legend>
+        <div class="field">
+          <label for="o-exp">Experience</label>
+          <textarea id="o-exp" name="exp_text" rows="5" placeholder="Frontend Engineer | Nilgiri Health | Mar 2024 – Present | Rebuilt the booking flow and raised completed bookings by 18%.">{{ values.exp_text }}</textarea>
+          <p class="field-hint">One role per line: <strong>Role | Company | Period | What you did</strong>.</p>
+        </div>
+        <div class="field">
+          <label for="o-edu">Education</label>
+          <input id="o-edu" name="education" type="text" maxlength="160" value="{{ values.education }}" placeholder="e.g. B.E. Computer Science, Osmania University, 2023">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="o-pay">Expected pay</label>
+            <input id="o-pay" name="expected_pay" type="text" maxlength="40" value="{{ values.expected_pay }}" placeholder="e.g. ₹12–16 LPA">
+          </div>
+          <div class="field">
+            <label for="o-notice">Notice period</label>
+            <input id="o-notice" name="notice_period" type="text" maxlength="40" value="{{ values.notice_period }}" placeholder="e.g. 30 days">
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="profile-actions">
+        <button class="btn btn-verm btn-lg" type="submit">Save and see my matches</button>
+        <a class="btn btn-line btn-lg" href="/dashboard">Skip for now</a>
+      </div>
+    </form>
+
+    <aside class="dash-card onboard-side" aria-label="What happens next">
+      <h2 class="dash-h">What happens next</h2>
+      <ol class="step-list">
+        <li><span class="step-n" aria-hidden="true">1</span><p>Every open role gets a score out of 100, with the reasons written out.</p></li>
+        <li><span class="step-n" aria-hidden="true">2</span><p>Your Twinny page answers recruiter questions only on the topics you share.</p></li>
+        <li><span class="step-n" aria-hidden="true">3</span><p>Build a resume or cover letter for a role in one click from the Resumes page.</p></li>
+      </ol>
+      <a class="btn btn-line btn-sm" href="/dashboard/profile">Add stories and highlights later</a>
+    </aside>
+  </div>
+</section>
+{% endblock %}

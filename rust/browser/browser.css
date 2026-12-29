@@ -1,0 +1,11 @@
+.kv-browser {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 24px;padding:7px 4vw;color:#eae7ff;background:#211d3b;font:500 12px/1.6 Manrope,system-ui,sans-serif}
+.kv-browser nav {display:flex;justify-content:center;flex-wrap:wrap;gap:4px 20px;max-width:100%}
+.kv-copy {border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:0 0 18px}
+.kv-copy summary {font-weight:700;cursor:pointer}
+.kv-copy label {display:flex;align-items:flex-start;gap:10px;line-height:1.5;margin:10px 0;overflow-wrap:anywhere}
+.kv-copy input[type=checkbox] {width:18px;min-width:18px;height:18px;margin:3px 0}
+.kv-copy button {margin-top:12px}
+.kv-browser a {font-weight:750;color:white;text-decoration:none}
+.kv-browser a:hover,.kv-browser a:focus {text-decoration:underline;text-underline-offset:3px}
+.kv-privacy {font:500 13px/1.6 Manrope,system-ui,sans-serif;max-width:680px;padding:12px 16px;border:1px solid #8f84cb60;border-radius:10px;background:#8f84cb10;margin:12px auto}
+@media print {.kv-browser {display:none}}

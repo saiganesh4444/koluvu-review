@@ -1,0 +1,19 @@
+KOLUVU STUDENT STUDIO
+Local review
+
+From the repository root, run npm ci and npm run owner-demo. Open dist-owner/Student-Studio-Review.html in Chrome or Edge. The demonstration works offline with sample accounts.
+
+Try the guided order
+
+1. Select View sample quote. Asha is buying a ₹2,500 portfolio from Dev.
+2. Follow the prompts above the page. Switch between the buyer and seller, inspect the sample work and simulate all three payments.
+3. Approve the final release. The proposed 8% seller commission is ₹200. Dev receives ₹2,300 in this simulation. Studio pays processing costs out of its commission.
+4. Browse B.Tech projects, try posting a listing or open a dispute on a separate order. The reset button restores the starting examples.
+
+Review the proposal
+
+Open Feedback to record your decisions and comments. Choose Save feedback file and return the downloaded text file to the person who shared this demo. No feedback is transmitted automatically.
+
+Use fictional details only. This is a local simulation with two sample roles. It cannot collect money, contact real students, or change the public website. Its database and notes are saved in this browser when available. Reset the demo and select “Also clear feedback” to clear this copy after review.
+
+Anyone with a copy can open the demonstration. Keep feedback and personal details out of public commits.

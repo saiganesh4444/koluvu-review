@@ -1,0 +1,174 @@
+{% extends "dashboard_base.html" %}
+{% block dash %}
+<div class="kx k-notice">Sample roles for practice. Changes stay in your tracker. <a href="/dashboard/jobs" class="k-link">Apply to live jobs ↗</a></div><div class="dash-head">
+  <div>
+    <h1 class="dash-title">Practice jobs</h1>
+    <p class="dash-lede">All {{ total_jobs }} practice roles, scored against your Twinny. Skills 50 · target role 15 · experience 15 · city 12 · work mode 8.</p>
+  </div>
+  <div class="dash-head-actions">
+    <a class="btn btn-line" href="/dashboard/tracker#add">Submit a job link</a>
+    <a class="btn btn-line" href="/dashboard/profile">Edit Twinny</a>
+  </div>
+</div>
+
+{% if not has_profile %}
+<div class="banner banner-warn" role="status"><strong>Your Twinny is nearly empty.</strong> Scores are rough until you add skills, a target role and your city. <a class="text-link" href="/dashboard/profile">Fill in your Twinny</a></div>
+{% endif %}
+
+<nav class="tab-row" aria-label="Job lists">
+  {% for t in tabs %}
+  <a class="tab{% if t.active %} is-on{% endif %}" href="{{ t.href }}"{% if t.active %} aria-current="page"{% endif %}>{{ t.label }} <span>{{ t.count }}</span></a>
+  {% endfor %}
+  <a class="tab" href="/dashboard/tracker">Tracker</a>
+</nav>
+
+{% if tab == "auto" %}
+<section class="dash-card auto-card" aria-labelledby="auto-h">
+  <div class="dash-card-head">
+    <h2 class="dash-h" id="auto-h">Auto Apply queue</h2>
+    <span class="mini-pill{% if auto_enabled %} mini-pill-on{% endif %}">{% if auto_enabled %}Queue on{% else %}Queue paused{% endif %}</span>
+  </div>
+  <p class="dash-small">Practise reviewing roles above your match score. No applications are sent.</p>
+  <form method="post" action="/dashboard/jobs/auto" class="auto-form">
+    <div class="field-row field-row-3">
+      <div class="field">
+        <label for="aa-min">Minimum match score</label>
+        <select id="aa-min" name="min_score">{% for n in [60, 70, 80, 85, 90] %}<option value="{{ n }}"{% if auto_min == n %} selected{% endif %}>{{ n }} and above</option>{% endfor %}</select>
+      </div>
+      <div class="field">
+        <label for="aa-cap">Daily approval cap</label>
+        <select id="aa-cap" name="daily_cap">{% for n in [1, 2, 3, 5, 8] %}<option value="{{ n }}"{% if auto_cap == n %} selected{% endif %}>{{ n }} roles</option>{% endfor %}</select>
+      </div>
+      <div class="field field-check-single">
+        <label class="check-line" for="aa-on"><input id="aa-on" name="enabled" type="checkbox" value="on"{% if auto_enabled %} checked{% endif %}> <span>Queue is on</span></label>
+        <p class="field-hint">New roles enter the queue each day.</p>
+      </div>
+    </div>
+    <button class="btn btn-ink" type="submit">Save Auto Apply settings</button>
+  </form>
+  <form method="post" action="/dashboard/jobs/auto/apply-all" class="inline-form" style="margin:0 0 1rem">
+    <button class="btn btn-verm btn-sm" type="submit">Mark queued roles as applied</button>
+  </form>
+  <h3 class="dash-h auto-q-h">Waiting for your approval ({{ auto_queue|length }})</h3>
+  {% if auto_queue %}
+  <ul class="auto-queue">
+    {% for qj in auto_queue %}
+    <li class="auto-item">
+      <div class="auto-info">
+        <p class="auto-title"><a href="{{ qj.href }}">{{ qj.title }}</a></p>
+        <p class="auto-meta">{{ qj.company }} · {{ qj.city }} · {{ qj.salary }} · {{ qj.posted }}</p>
+      </div>
+      <span class="score-pill"><b>{{ qj.score }}</b><span>{{ qj.label }}</span></span>
+      <div class="auto-actions">
+        <form method="post" action="/jobs/actions/apply/{{ qj.id }}"><input type="hidden" name="next" value="/dashboard/jobs?tab=auto"><button class="btn btn-verm btn-sm" type="submit">Mark applied</button></form>
+        <form method="post" action="/jobs/actions/pass/{{ qj.id }}"><input type="hidden" name="next" value="/dashboard/jobs?tab=auto"><button class="btn btn-line btn-sm" type="submit">Skip</button></form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="dash-small">No roles at {{ auto_min }} or above are waiting right now. Lower the minimum score, or add skills to your Twinny to raise your matches.</p>
+  {% endif %}
+</section>
+{% else %}
+
+<form class="dash-filter" method="get" action="/dashboard/jobs" role="search" aria-label="Filter matched jobs">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <div class="dash-filter-field dash-filter-q">
+    <label for="dj-q">Search</label>
+    <input id="dj-q" name="q" type="search" value="{{ q }}" placeholder="Role, company or skill">
+  </div>
+  <div class="dash-filter-field">
+    <label for="dj-city">City</label>
+    <select id="dj-city" name="city">
+      <option value="">Any city</option>
+      {% for c in cities %}<option value="{{ c.slug }}"{% if city_f == c.slug %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="dash-filter-field">
+    <label for="dj-mode">Work mode</label>
+    <select id="dj-mode" name="mode">
+      <option value="">Any mode</option>
+      <option value="hybrid"{% if mode_f == "hybrid" %} selected{% endif %}>Hybrid</option>
+      <option value="onsite"{% if mode_f == "onsite" %} selected{% endif %}>On-site</option>
+      <option value="remote"{% if mode_f == "remote" %} selected{% endif %}>Remote</option>
+    </select>
+  </div>
+  <div class="dash-filter-field">
+    <label for="dj-min">Match score</label>
+    <select id="dj-min" name="min">
+      <option value="0"{% if min == 0 %} selected{% endif %}>Any score</option>
+      <option value="60"{% if min == 60 %} selected{% endif %}>60 and above</option>
+      <option value="75"{% if min == 75 %} selected{% endif %}>75 and above</option>
+      <option value="85"{% if min == 85 %} selected{% endif %}>85 and above</option>
+    </select>
+  </div>
+  <div class="dash-filter-actions">
+    <button class="btn btn-ink" type="submit">Apply filters</button>
+    <a class="clear-link" href="/dashboard/jobs?tab={{ tab }}">Reset</a>
+  </div>
+</form>
+
+<p class="list-count" role="status">
+  {% if shown == 0 %}No roles in this list match the filters.
+  {% elif shown > rows|length %}Showing the top {{ rows|length }} of {{ shown }} roles by match score. Narrow the filters to see the rest.
+  {% else %}Showing {{ rows|length }} {{ "role" if rows|length == 1 else "roles" }}.{% endif %}
+</p>
+
+{% if rows %}
+<div class="tickets">
+  {% for j in rows %}
+  {% include "partials/job_card.html" %}
+  <details class="why-card" id="job-{{ j.id }}"{% if focus_id and j.id == focus_id %} open data-focus{% endif %}>
+    <summary>Why this score: {{ j.match_score }} · {{ j.match_label }}</summary>
+    <ul class="reasons">
+      {% for r in j.match_reasons %}
+      <li class="reason{% if r.ok %} reason-ok{% endif %}"><span class="reason-mark" aria-hidden="true">{% if r.ok %}✓{% else %}!{% endif %}</span><span>{{ r.text }}</span></li>
+      {% endfor %}
+    </ul>
+    <div class="why-actions">
+      {% if not j.applied %}
+      <form method="post" action="/jobs/actions/apply/{{ j.id }}">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <button class="btn btn-verm btn-sm" type="submit">Mark as applied</button>
+      </form>
+      {% else %}
+      <span class="stage-tag stage-applied">Applied</span>
+      {% endif %}
+      {% if not j.applied %}
+      <form method="post" action="/jobs/actions/save/{{ j.id }}">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <button class="btn btn-line btn-sm" type="submit">{% if j.saved %}Saved ✓ · remove{% else %}Save role{% endif %}</button>
+      </form>
+      <form method="post" action="/jobs/actions/pass/{{ j.id }}">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <button class="btn btn-line btn-sm" type="submit">Not for me</button>
+      </form>
+      {% endif %}
+    </div>
+  </details>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-panel">
+  {% if tab == "recommended" %}
+  <h3>No matches with these filters.</h3>
+  <p>Clear a filter, or add more skills to your Twinny so more roles score higher.</p>
+  <a class="btn btn-ink" href="/dashboard/jobs?tab=recommended">Reset filters</a>
+  {% elif tab == "saved" %}
+  <h3>No saved roles yet.</h3>
+  <p>When a match looks interesting, save it. Saved roles wait for you here and in your tracker.</p>
+  <a class="btn btn-ink" href="/dashboard/jobs?tab=recommended">See best matches</a>
+  {% elif tab == "applied" %}
+  <h3>No applications recorded yet.</h3>
+  <p>Applying from Koluvu marks the role here and adds it to your tracker as Applied.</p>
+  <a class="btn btn-ink" href="/dashboard/jobs?tab=recommended">See best matches</a>
+  {% else %}
+  <h3>You have not passed on any role.</h3>
+  <p>Press “Not for me” on a role to hide it from your matches. It waits here if you change your mind.</p>
+  <a class="btn btn-ink" href="/dashboard/jobs?tab=recommended">See best matches</a>
+  {% endif %}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

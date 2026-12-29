@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+{% if robots %}<meta name="robots" content="{{ robots }}">{% else %}<meta name="robots" content="index,follow,max-image-preview:large">{% endif %}
+{% if not no_canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}
+<meta property="og:site_name" content="Koluvu">
+<meta property="og:type" content="{{ og_type }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+{% if not no_canonical %}<meta property="og:url" content="{{ canonical }}">{% endif %}
+<meta property="og:image" content="{{ og_image }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_IN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ title }}">
+<meta name="twitter:description" content="{{ description }}">
+<meta name="twitter:image" content="{{ og_image }}">
+<meta name="theme-color" content="#12162B">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/assets/fonts/Manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/pages.css">
+<link rel="stylesheet" href="/assets/pages2.css">
+<link rel="stylesheet" href="/assets/dash.css">
+<link rel="stylesheet" href="/assets/koluvu.css">
+<link rel="stylesheet" href="/assets/twin.css">
+<script src="/assets/theme.js"></script>
+{% if jsonld %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endif %}
+</head>
+<body class="{{ body_class|default('') }}">
+<a class="skip-link" href="#main">Skip to content</a>
+{% include "partials/header.html" %}
+{% if notice %}<div class="toast" role="status" data-toast><span class="toast-mark" aria-hidden="true">✓</span><span>{{ notice }}</span><button class="toast-x" type="button" aria-label="Close message" data-toast-close>×</button></div>{% endif %}
+<main id="main" tabindex="-1">
+{% block content %}{% endblock %}
+</main>
+{% include "partials/footer.html" %}
+<div class="lightbox" id="lightbox" hidden aria-modal="true" role="dialog" aria-label="Image preview">
+  <div class="lightbox-backdrop" data-lightbox-close></div>
+  <button class="lightbox-close" type="button" aria-label="Close image preview" data-lightbox-close>×</button>
+  <div class="lightbox-stage">
+    <img class="lightbox-img" id="lightbox-img" alt="">
+    <p class="lightbox-caption" id="lightbox-caption"></p>
+  </div>
+</div>
+{% include "partials/assistant.html" %}
+<script src="/assets/app.js" defer></script>
+<script type="module" src="/assets/assistant.js"></script>
+</body>
+</html>

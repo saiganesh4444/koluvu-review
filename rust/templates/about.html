@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-hero about-hero">
+  <div class="wrap about-hero-grid">
+    <div>
+      <p class="crumb"><a href="/">Home</a> <span aria-hidden="true">/</span> About</p>
+      <h1 class="page-title">A resume is a receipt. We wanted the whole shop.</h1>
+      <p class="page-lede">Koluvu started with a simple irritation: good people get skipped because a one-page PDF cannot answer the five questions every recruiter asks. So we made the Twinny, a page that answers them for you.</p>
+    </div>
+    <figure class="about-art" data-tilt data-zoom>
+      <img src="/assets/img/twinny-ask.webp" width="1100" height="817" alt="Risograph illustration of a person at a laptop with speech bubbles and a microphone around her." fetchpriority="high">
+    </figure>
+  </div>
+</section>
+
+<section class="sec sec-about-story">
+  <div class="wrap about-grid">
+    <div class="about-main">
+      <h2 class="sec-title">What we believe</h2>
+      <ol class="belief-list">
+        <li>
+          <span class="belief-n" aria-hidden="true">01</span>
+          <div><h3>People are more than keywords.</h3><p>A resume can say “managed social media”. It cannot say how you doubled a bakery's weekend orders. A Twinny gives your work room to breathe, in your own words.</p></div>
+        </li>
+        <li>
+          <span class="belief-n" aria-hidden="true">02</span>
+          <div><h3>Privacy is a feature, not a settings page.</h3><p>Every Twinny starts private. You switch each topic on, one by one. If you switch pay off, Scout and the Twinny assistant do not share it. Not even a hint.</p></div>
+        </li>
+        <li>
+          <span class="belief-n" aria-hidden="true">03</span>
+          <div><h3>Scores need reasons.</h3><p>A number on its own is noise. Every match on Koluvu shows its working: which skills line up, which are missing, how the experience and city fit. You can disagree and change your mind.</p></div>
+        </li>
+        <li>
+          <span class="belief-n" aria-hidden="true">04</span>
+          <div><h3>Job hunting should not cost money.</h3><p>Koluvu is free for job seekers. Employers pay for Scout, the shortlist tool. Creators get paid for useful videos. Nobody pays us to hide a job from you.</p></div>
+        </li>
+      </ol>
+    </div>
+    <aside class="about-side" aria-label="Koluvu facts">
+      <div class="about-fact">
+        <span class="fact-k">Who runs Koluvu</span>
+        <strong>Craftful Technologies LLP</strong>
+        <span>Bengaluru, Karnataka, India</span>
+      </div>
+      <div class="about-fact">
+        <span class="fact-k">What we do</span>
+        <strong>Twinny for job seekers</strong>
+        <span>Scout for employers</span>
+        <span>Free resume tools</span>
+        <span>Creators programme</span>
+      </div>
+      <div class="about-fact">
+        <span class="fact-k">Practice roles right now</span>
+        <strong>{{ total_jobs }} roles</strong>
+        <span>{{ company_count }} companies</span>
+        <span>{{ cities_len }} city pages</span>
+      </div>
+      <div class="about-fact">
+        <span class="fact-k">How this site is built</span>
+        <strong>Rust, server-rendered</strong>
+        <span>HTML arrives ready from the server. No browser framework, no third-party analytics, and one cookie that keeps you signed in.</span>
+      </div>
+      <div class="about-fact">
+        <span class="fact-k">Talk to us</span>
+        <a href="mailto:help@koluvu.ai">help@koluvu.ai</a> <span>for job seekers</span>
+        <a href="mailto:hire@koluvu.ai">hire@koluvu.ai</a> <span>for employers</span>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="sec sec-stats-band" aria-label="Koluvu in numbers">
+  <div class="wrap stats-row">
+    <div><strong>{{ total_jobs }}</strong><span>practice roles</span></div>
+    <div><strong>{{ cities_len }}</strong><span>cities</span></div>
+    <div><strong>{{ company_count }}</strong><span>companies hiring</span></div>
+    <div><strong>₹0</strong><span>cost for job seekers</span></div>
+  </div>
+</section>
+
+<section class="sec sec-about-cities">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="sec-title">Where we are this month</h2>
+      <p class="sec-lede">Koluvu covers six hiring markets closely. We would rather show fewer roles that are real and current than a million links you cannot use.</p>
+    </div>
+    <ul class="about-cities">
+      {% for c in cities %}
+      <li><a href="/jobs/jobs-in-{{ c.slug }}"><span class="about-city-name">{{ c.name }}</span><span class="about-city-count">{{ c.count }} roles</span><span class="about-city-tag">{{ c.tagline }}</span><span class="other-go" aria-hidden="true">→</span></a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section class="sec sec-final">
+  <div class="wrap final-band">
+    <h2>See what your career looks like on more than one page.</h2>
+    <p>Build a Twinny in four minutes. It is free, private and yours.</p>
+    <div class="final-cta">
+      <a class="btn btn-verm btn-lg" href="/signup">Make your Twinny <span class="btn-arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn-line btn-lg" href="/contact">Say hello</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

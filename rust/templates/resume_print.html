@@ -1,0 +1,18 @@
+{% extends "dashboard_base.html" %}
+{% block dash %}
+<div class="print-wrap">
+  <div class="dash-head no-print">
+    <div>
+      <h1 class="dash-title">{{ r.name }}</h1>
+      <p class="dash-lede">{% if r.kind == "cover" %}Cover letter{% else %}Resume{% endif %} · plain-text preview. Use Print or Save as PDF in your browser.</p>
+    </div>
+    <div class="dash-head-actions">
+      <button class="btn btn-verm" type="button" data-print>Print / Save as PDF</button>
+      <a class="btn btn-line" href="/dashboard/resumes">Back to resumes</a>
+    </div>
+  </div>
+  <article class="print-sheet">
+    <pre>{{ r.text }}</pre>
+  </article>
+</div>
+{% endblock %}

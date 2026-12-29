@@ -1,0 +1,31 @@
+[package]
+name = "koluvu"
+version = "0.1.0"
+edition = "2021"
+description = "Koluvu — Twinny Papers. A server-rendered Rust rebuild of the Koluvu job site."
+publish = false
+
+[dependencies]
+regex = "1"
+url = "2"
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal","sync","time","process","io-util"] }
+tower-http = { version = "0.6", features = ["fs", "compression-gzip", "compression-br", "set-header"] }
+minijinja = { version = "2", features = ["loader", "builtins", "speedups"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+argon2 = "0.5"
+rusqlite = { version="0.37", features=["bundled"] }
+ureq = { version="3", features=["json"] }
+time = { version="0.3", features=["formatting","parsing"] }
+rand = "0.8"
+pdf_oxide = "0.3"
+zip = "2"
+quick-xml = "0.36"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"

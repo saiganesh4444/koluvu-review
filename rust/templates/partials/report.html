@@ -1,0 +1,10 @@
+<div class="tw-proof">
+  <div class="tw-row"><strong>{{ report.name }}</strong><span>{{ report.email }}</span><b class="tw-score">{{ report.score }}% role match</b></div>
+  {% for item in report.checks %}
+  <div class="tw-check">
+    <small>{{ item.category }} · {{ item.evidence.source }}</small>
+    <strong>{{ item.question }}</strong>
+    <p{% if item.evidence.missing %} class="tw-missing"{% endif %}>{{ item.evidence.answer }}</p>
+  </div>
+  {% endfor %}
+</div>

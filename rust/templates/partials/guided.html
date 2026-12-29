@@ -1,0 +1,12 @@
+<div class="tw-interview" data-guide-chat="{{guide}}">
+  <label class="tw-tick"><input type="checkbox" data-auto-question> {{'Ask AI to suggest another interview question from this brief' if guide=='scout' else 'Use AI to adapt follow-up questions to my answers'}}</label>
+  <div class="tw-dialogue" role="log" aria-live="polite"></div>
+  <form class="tw-say">
+    <label><span>{{'Tell Scout about the role' if guide=='scout' else 'Tell Twinny about your work'}}</span>
+    <textarea rows="3" required maxlength="{{3000 if guide=='scout' else 300}}" placeholder="{{'Type a reply or paste a job description' if guide=='scout' else 'Write in your own words…'}}"></textarea></label>
+    <div class="tw-row"><button class="btn btn-ink" type="submit">Continue</button>
+    <button type="button" class="btn btn-line" data-back>Back</button>
+    <button type="button" class="k-link" data-restart>Start over</button></div>
+  </form>
+  <div data-chat-final hidden></div>
+</div>

@@ -1,0 +1,655 @@
+[
+  {
+    "id": 101, "title": "Junior ML Engineer", "company": "Kaveri Cloud Labs", "city": "bengaluru",
+    "mode": "hybrid", "exp": "fresher", "min_lpa": 6, "max_lpa": 10, "posted_days": 1,
+    "skills": ["Python", "PyTorch", "SQL", "Docker", "Git"],
+    "summary": "Train and evaluate small language models, then ship the evaluation harnesses that keep them honest.",
+    "responsibilities": [
+      "Build repeatable evaluation sets and scoring scripts for model releases.",
+      "Turn experiment results into short, readable reports for the product team.",
+      "Pair with backend engineers to put models behind a clean API."
+    ],
+    "nice_to_have": ["Hugging Face Transformers", "MLflow"]
+  },
+  {
+    "id": 102, "title": "Backend Engineer (Rust)", "company": "Deccan Robotics", "city": "bengaluru",
+    "mode": "hybrid", "exp": "mid", "min_lpa": 18, "max_lpa": 30, "posted_days": 2,
+    "skills": ["Rust", "PostgreSQL", "Redis", "gRPC", "Docker"],
+    "summary": "Own the services that move warehouse robots in real time, where every millisecond shows up on the floor.",
+    "responsibilities": [
+      "Design and run low-latency dispatch services in Rust.",
+      "Model orders, routes and exceptions in PostgreSQL with a strong eye on data integrity.",
+      "Write load tests and run game days before each release."
+    ],
+    "nice_to_have": ["Tokio", "Kubernetes"]
+  },
+  {
+    "id": 103, "title": "Product Designer", "company": "Trellis Design Studio", "city": "bengaluru",
+    "mode": "remote", "exp": "mid", "min_lpa": 14, "max_lpa": 22, "posted_days": 1,
+    "skills": ["Figma", "Design Systems", "Prototyping", "User Research"],
+    "summary": "Shape hiring and fintech products from first sketch to a documented design system.",
+    "responsibilities": [
+      "Run discovery interviews and turn them into clear problem statements.",
+      "Produce flows, wireframes and polished UI for web and mobile.",
+      "Maintain reusable components and accessibility notes in Figma."
+    ],
+    "nice_to_have": ["Motion Design", "HTML and CSS"]
+  },
+  {
+    "id": 104, "title": "Data Analyst", "company": "Mango Tree Analytics", "city": "bengaluru",
+    "mode": "onsite", "exp": "junior", "min_lpa": 7, "max_lpa": 11, "posted_days": 3,
+    "skills": ["SQL", "Power BI", "Excel", "Python"],
+    "summary": "Help retail clients see what sold, what sat on shelves and why, using dashboards leaders actually open.",
+    "responsibilities": [
+      "Write SQL that turns messy transactional data into clean tables.",
+      "Build and maintain Power BI dashboards for weekly reviews.",
+      "Answer ad-hoc business questions with a clear one-page summary."
+    ],
+    "nice_to_have": ["dbt", "Looker Studio"]
+  },
+  {
+    "id": 105, "title": "Senior Frontend Engineer", "company": "Indigo Loom", "city": "bengaluru",
+    "mode": "hybrid", "exp": "senior", "min_lpa": 28, "max_lpa": 42, "posted_days": 4,
+    "skills": ["React", "TypeScript", "Next.js", "CSS", "Accessibility"],
+    "summary": "Lead the web storefront for a fast-growing D2C fashion brand used by millions of shoppers each month.",
+    "responsibilities": [
+      "Own architecture for a React and Next.js storefront.",
+      "Set the bar for web performance, accessibility and testing.",
+      "Mentor four engineers through reviews and pairing."
+    ],
+    "nice_to_have": ["Core Web Vitals", "Design Systems"]
+  },
+  {
+    "id": 106, "title": "QA Automation Engineer", "company": "Deccan Robotics", "city": "bengaluru",
+    "mode": "hybrid", "exp": "junior", "min_lpa": 8, "max_lpa": 13, "posted_days": 2,
+    "skills": ["Playwright", "TypeScript", "CI", "API Testing"],
+    "summary": "Protect a robot-fleet dashboard with fast, reliable tests that catch problems before customers do.",
+    "responsibilities": [
+      "Write end-to-end tests in Playwright and keep them stable in CI.",
+      "Cover critical REST and gRPC journeys with API tests.",
+      "Report bugs with steps that developers can reproduce in minutes."
+    ],
+    "nice_to_have": ["Docker", "Kubernetes"]
+  },
+  {
+    "id": 107, "title": "AI Agent Developer", "company": "Kaveri Cloud Labs", "city": "bengaluru",
+    "mode": "remote", "exp": "mid", "min_lpa": 20, "max_lpa": 32, "posted_days": 5,
+    "skills": ["Python", "LLM APIs", "REST APIs", "Docker", "Prompt Design"],
+    "summary": "Build tool-using assistants that read documents, call internal APIs and show their work.",
+    "responsibilities": [
+      "Design multi-step agent flows with clear guardrails and retries.",
+      "Evaluate answer quality and cut hallucinations with retrieval.",
+      "Ship small internal tools so the team can test new prompts safely."
+    ],
+    "nice_to_have": ["LangGraph", "OpenTelemetry"]
+  },
+  {
+    "id": 108, "title": "DevOps Engineer", "company": "Banyan Grid", "city": "bengaluru",
+    "mode": "onsite", "exp": "mid", "min_lpa": 16, "max_lpa": 26, "posted_days": 6,
+    "skills": ["AWS", "Kubernetes", "Terraform", "Linux", "CI/CD"],
+    "summary": "Keep a multi-tenant energy platform boring to deploy and quick to recover.",
+    "responsibilities": [
+      "Own EKS clusters, Helm charts and Terraform modules.",
+      "Cut deploy times and add safe rollbacks.",
+      "Improve alerting so on-call wakes up only for real problems."
+    ],
+    "nice_to_have": ["Prometheus", "Argo CD"]
+  },
+  {
+    "id": 109, "title": "Business Analyst", "company": "Ganga Fintech", "city": "bengaluru",
+    "mode": "hybrid", "exp": "fresher", "min_lpa": 6, "max_lpa": 9, "posted_days": 2,
+    "skills": ["Excel", "SQL", "Jira", "Communication"],
+    "summary": "Work between lending operations and engineering to turn messy processes into clear requirements.",
+    "responsibilities": [
+      "Map current workflows and spot where approvals get stuck.",
+      "Write user stories, acceptance criteria and simple process diagrams.",
+      "Track launch metrics and share a weekly readout."
+    ],
+    "nice_to_have": ["Power BI", "BPMN"]
+  },
+
+  {
+    "id": 201, "title": "Data Scientist", "company": "Deccan Robotics", "city": "hyderabad",
+    "mode": "hybrid", "exp": "mid", "min_lpa": 18, "max_lpa": 28, "posted_days": 1,
+    "skills": ["Python", "Pandas", "scikit-learn", "SQL", "MLflow"],
+    "summary": "Forecast warehouse demand and find the patterns that stop robots idling on the floor.",
+    "responsibilities": [
+      "Own forecasting models from data prep to monitored production.",
+      "Explain model behaviour to operations leaders in plain language.",
+      "Run experiments and document what moved the metric."
+    ],
+    "nice_to_have": ["XGBoost", "Airflow"]
+  },
+  {
+    "id": 202, "title": "Full Stack Developer", "company": "Nilgiri Health", "city": "hyderabad",
+    "mode": "remote", "exp": "junior", "min_lpa": 9, "max_lpa": 15, "posted_days": 2,
+    "skills": ["React", "Node.js", "PostgreSQL", "TypeScript"],
+    "summary": "Build scheduling and care-coordination tools that clinics use every day.",
+    "responsibilities": [
+      "Ship features across a React front end and a Node.js API.",
+      "Design clean PostgreSQL schemas for patient workflows.",
+      "Fix bugs reported by clinics within the same week."
+    ],
+    "nice_to_have": ["Prisma", "HL7 FHIR"]
+  },
+  {
+    "id": 203, "title": "Cloud Support Engineer", "company": "Banyan Grid", "city": "hyderabad",
+    "mode": "onsite", "exp": "fresher", "min_lpa": 5, "max_lpa": 8, "posted_days": 1,
+    "skills": ["Linux", "AWS", "Networking", "Bash"],
+    "summary": "Be the calm first responder for customers running critical workloads on AWS.",
+    "responsibilities": [
+      "Triage tickets on Linux, networking and access issues.",
+      "Write runbooks that turn repeated fixes into one click.",
+      "Hand off complex incidents with clear notes."
+    ],
+    "nice_to_have": ["Cloud Practitioner certificate", "Terraform"]
+  },
+  {
+    "id": 204, "title": "Product Analyst", "company": "Peacock Payments", "city": "hyderabad",
+    "mode": "hybrid", "exp": "mid", "min_lpa": 14, "max_lpa": 22, "posted_days": 3,
+    "skills": ["SQL", "Python", "A/B Testing", "Dashboards"],
+    "summary": "Find where merchants drop off during checkout and test the fixes that bring them back.",
+    "responsibilities": [
+      "Design and read A/B tests for payments flows.",
+      "Build funnel and cohort dashboards the product team trusts.",
+      "Turn findings into a ranked list of opportunities."
+    ],
+    "nice_to_have": ["Amplitude", "dbt"]
+  },
+  {
+    "id": 205, "title": "Java Backend Engineer", "company": "Ganga Fintech", "city": "hyderabad",
+    "mode": "hybrid", "exp": "mid", "min_lpa": 16, "max_lpa": 26, "posted_days": 4,
+    "skills": ["Java", "Spring Boot", "Kafka", "MySQL"],
+    "summary": "Build loan-processing services that stay correct under heavy month-end load.",
+    "responsibilities": [
+      "Develop Spring Boot services with strong idempotency.",
+      "Stream repayment events through Kafka without losing order.",
+      "Add metrics, dashboards and tests for every change."
+    ],
+    "nice_to_have": ["Redis", "AWS"]
+  },
+  {
+    "id": 206, "title": "Mobile Engineer (Flutter)", "company": "Nilgiri Health", "city": "hyderabad",
+    "mode": "remote", "exp": "mid", "min_lpa": 15, "max_lpa": 24, "posted_days": 2,
+    "skills": ["Flutter", "Dart", "REST APIs", "Firebase"],
+    "summary": "Ship a patient app for appointments and reports on both Android and iOS from one codebase.",
+    "responsibilities": [
+      "Build accessible Flutter screens with smooth navigation.",
+      "Handle offline mode and secure local storage.",
+      "Work with designers on animation and layout detail."
+    ],
+    "nice_to_have": ["CI/CD", "Sentry"]
+  },
+  {
+    "id": 207, "title": "MLOps Engineer", "company": "Deccan Robotics", "city": "hyderabad",
+    "mode": "onsite", "exp": "senior", "min_lpa": 28, "max_lpa": 40, "posted_days": 5,
+    "skills": ["Kubernetes", "MLflow", "Python", "Docker", "CI/CD"],
+    "summary": "Build the paved road that takes models from a notebook to reliable production.",
+    "responsibilities": [
+      "Own the model registry, deployment pipeline and rollback plan.",
+      "Monitor drift and trigger retraining when it matters.",
+      "Set standards for reproducible experiments."
+    ],
+    "nice_to_have": ["Ray", "Feature Stores"]
+  },
+  {
+    "id": 208, "title": "Content Marketing Associate", "company": "Ashirvad Retail", "city": "hyderabad",
+    "mode": "hybrid", "exp": "fresher", "min_lpa": 4, "max_lpa": 7, "posted_days": 1,
+    "skills": ["SEO Writing", "Social Media", "Canva", "Storytelling"],
+    "summary": "Tell the stories behind a growing marketplace for neighbourhood stores.",
+    "responsibilities": [
+      "Write short blog posts and seller stories that rank and read well.",
+      "Plan a weekly social calendar and design simple graphics.",
+      "Check performance and double down on what works."
+    ],
+    "nice_to_have": ["Video Editing", "Email Marketing"]
+  },
+  {
+    "id": 209, "title": "Cybersecurity Analyst", "company": "Banyan Grid", "city": "hyderabad",
+    "mode": "hybrid", "exp": "junior", "min_lpa": 10, "max_lpa": 16, "posted_days": 3,
+    "skills": ["SIEM", "Incident Response", "Networking", "Splunk"],
+    "summary": "Watch the alert queue, cut noise and help customers respond to incidents fast.",
+    "responsibilities": [
+      "Triage SIEM alerts and run the incident checklist.",
+      "Tune detections to reduce false positives.",
+      "Write post-incident notes with clear next steps."
+    ],
+    "nice_to_have": ["CompTIA Security+", "Microsoft Sentinel"]
+  },
+
+  {
+    "id": 301, "title": "Embedded Software Engineer", "company": "Sahyadri Systems", "city": "pune",
+    "mode": "onsite", "exp": "mid", "min_lpa": 14, "max_lpa": 24, "posted_days": 1,
+    "skills": ["C", "C++", "RTOS", "Embedded Linux"],
+    "summary": "Write the firmware that runs electric drivetrains in tractors and small commercial vehicles.",
+    "responsibilities": [
+      "Develop motor-control firmware on a real-time operating system.",
+      "Debug at the bench with oscilloscopes and logic analysers.",
+      "Document interfaces between firmware and hardware teams."
+    ],
+    "nice_to_have": ["CAN bus", "Python"]
+  },
+  {
+    "id": 302, "title": "Data Engineer", "company": "Pune Logic Works", "city": "pune",
+    "mode": "hybrid", "exp": "mid", "min_lpa": 18, "max_lpa": 28, "posted_days": 2,
+    "skills": ["Python", "Airflow", "SQL", "Spark", "Snowflake"],
+    "summary": "Build the pipelines that turn daily retail feeds into one dependable warehouse.",
+    "responsibilities": [
+      "Own Airflow DAGs for batch ingestion and quality checks.",
+      "Model marts in Snowflake that analysts can trust.",
+      "Cut cloud spend by spotting waste in jobs."
+    ],
+    "nice_to_have": ["dbt", "Kafka"]
+  },
+  {
+    "id": 303, "title": "Frontend Developer", "company": "Chola Mobility", "city": "pune",
+    "mode": "remote", "exp": "junior", "min_lpa": 9, "max_lpa": 14, "posted_days": 3,
+    "skills": ["React", "JavaScript", "HTML", "CSS"],
+    "summary": "Build the booking flow and driver app portals for shared electric scooters.",
+    "responsibilities": [
+      "Turn Figma screens into responsive, accessible components.",
+      "Fix cross-browser issues before releases.",
+      "Keep bundle size small on low-end phones."
+    ],
+    "nice_to_have": ["TypeScript", "Testing Library"]
+  },
+  {
+    "id": 304, "title": "Business Operations Associate", "company": "Ashirvad Retail", "city": "pune",
+    "mode": "onsite", "exp": "fresher", "min_lpa": 4.5, "max_lpa": 7, "posted_days": 1,
+    "skills": ["Excel", "Operations", "Communication"],
+    "summary": "Keep seller onboarding and payments moving without a queue.",
+    "responsibilities": [
+      "Track daily onboarding requests and clear blockers.",
+      "Keep SOPs and trackers up to date.",
+      "Share a weekly summary with the city team."
+    ],
+    "nice_to_have": ["Power BI", "SQL"]
+  },
+  {
+    "id": 305, "title": "ML Engineer", "company": "Pune Logic Works", "city": "pune",
+    "mode": "hybrid", "exp": "senior", "min_lpa": 26, "max_lpa": 38, "posted_days": 4,
+    "skills": ["Python", "TensorFlow", "Kubernetes", "SQL"],
+    "summary": "Lead demand-forecasting models for a chain of 300 supermarkets.",
+    "responsibilities": [
+      "Own feature pipelines, training and serving in production.",
+      "Mentor two junior engineers and review their models.",
+      "Present forecasts and their limits to store-planning leads."
+    ],
+    "nice_to_have": ["PyTorch", "MLflow"]
+  },
+  {
+    "id": 306, "title": "Test Engineer", "company": "Sahyadri Systems", "city": "pune",
+    "mode": "onsite", "exp": "junior", "min_lpa": 7, "max_lpa": 12, "posted_days": 2,
+    "skills": ["Selenium", "Python", "Manual Testing", "SQL"],
+    "summary": "Test EV diagnostics dashboards before every firmware release.",
+    "responsibilities": [
+      "Write regression suites and keep them green.",
+      "Run hardware-in-the-loop test rounds.",
+      "File clear, reproducible bug reports."
+    ],
+    "nice_to_have": ["Playwright", "CANoe"]
+  },
+  {
+    "id": 307, "title": "Customer Success Manager", "company": "Ganga Fintech", "city": "pune",
+    "mode": "hybrid", "exp": "mid", "min_lpa": 12, "max_lpa": 18, "posted_days": 5,
+    "skills": ["CRM", "Communication", "SaaS", "Onboarding"],
+    "summary": "Help mid-sized finance teams get value from the lending platform in their first 90 days.",
+    "responsibilities": [
+      "Run onboarding calls and set success plans.",
+      "Watch usage trends and reach out before renewals slip.",
+      "Carry customer feedback back to the product team."
+    ],
+    "nice_to_have": ["Salesforce", "SQL"]
+  },
+  {
+    "id": 308, "title": "Python Backend Developer", "company": "Chola Mobility", "city": "pune",
+    "mode": "remote", "exp": "mid", "min_lpa": 14, "max_lpa": 22, "posted_days": 2,
+    "skills": ["Python", "Django", "PostgreSQL", "Redis"],
+    "summary": "Build the APIs behind battery-swap stations and charging sessions.",
+    "responsibilities": [
+      "Own Django services and background workers.",
+      "Keep station data consistent across spotty networks.",
+      "Add observability and alerting for payment failures."
+    ],
+    "nice_to_have": ["Celery", "AWS IoT"]
+  },
+  {
+    "id": 309, "title": "HR Business Partner", "company": "Sahyadri Systems", "city": "pune",
+    "mode": "onsite", "exp": "mid", "min_lpa": 10, "max_lpa": 16, "posted_days": 6,
+    "skills": ["Hiring", "Employee Relations", "HRIS", "Communication"],
+    "summary": "Support a 600-person engineering and factory team through growth.",
+    "responsibilities": [
+      "Partner with managers on hiring plans and org design.",
+      "Handle grievances and policy questions fairly and quickly.",
+      "Run the engagement survey and follow-up actions."
+    ],
+    "nice_to_have": ["Compensation", "HR Analytics"]
+  },
+
+  {
+    "id": 401, "title": "Risk Analyst", "company": "Peacock Payments", "city": "mumbai",
+    "mode": "hybrid", "exp": "fresher", "min_lpa": 7, "max_lpa": 10, "posted_days": 1,
+    "skills": ["SQL", "Excel", "Risk Analysis", "Python"],
+    "summary": "Spot fraudulent merchant patterns before losses add up.",
+    "responsibilities": [
+      "Review high-risk merchant sign-ups with a clear checklist.",
+      "Pull data to explain unusual transaction spikes.",
+      "Write short reports that lead to faster decisions."
+    ],
+    "nice_to_have": ["Fraud Detection", "Power BI"]
+  },
+  {
+    "id": 402, "title": "Financial Analyst", "company": "Ganga Fintech", "city": "mumbai",
+    "mode": "onsite", "exp": "mid", "min_lpa": 15, "max_lpa": 24, "posted_days": 2,
+    "skills": ["Excel", "Financial Modelling", "Power BI", "Accounting"],
+    "summary": "Own the monthly close story and the models behind the next fundraise.",
+    "responsibilities": [
+      "Build and maintain a three-statement model.",
+      "Prepare variance reviews for department heads.",
+      "Automate recurring reports with Power BI."
+    ],
+    "nice_to_have": ["SQL", "Power Query"]
+  },
+  {
+    "id": 403, "title": "Product Manager", "company": "Tamarind Media", "city": "mumbai",
+    "mode": "hybrid", "exp": "senior", "min_lpa": 32, "max_lpa": 48, "posted_days": 4,
+    "skills": ["Roadmapping", "Analytics", "User Interviews", "SQL"],
+    "summary": "Lead the audio streaming app's discovery and playlist experience.",
+    "responsibilities": [
+      "Set a quarterly roadmap tied to listening hours.",
+      "Run discovery with listeners and creators.",
+      "Write clear specs and decide trade-offs with data."
+    ],
+    "nice_to_have": ["Experimentation", "A/B Testing"]
+  },
+  {
+    "id": 404, "title": "Investment Operations Associate", "company": "Konkan Supply Co.", "city": "mumbai",
+    "mode": "onsite", "exp": "junior", "min_lpa": 9, "max_lpa": 14, "posted_days": 3,
+    "skills": ["Excel", "Reconciliation", "Communication"],
+    "summary": "Keep trade settlements and daily reconciliations accurate and on time.",
+    "responsibilities": [
+      "Reconcile positions and cash across custodians daily.",
+      "Investigate breaks and close them with the custodian.",
+      "Document controls for the quarterly audit."
+    ],
+    "nice_to_have": ["Bloomberg", "SQL"]
+  },
+  {
+    "id": 405, "title": "Senior Android Engineer", "company": "Tamarind Media", "city": "mumbai",
+    "mode": "remote", "exp": "senior", "min_lpa": 30, "max_lpa": 44, "posted_days": 5,
+    "skills": ["Kotlin", "Jetpack Compose", "REST APIs", "MVVM"],
+    "summary": "Make offline listening and playback on low-bandwidth networks feel effortless.",
+    "responsibilities": [
+      "Lead Android architecture for a 20-million install app.",
+      "Cut crash-free-session gaps with better testing.",
+      "Review pull requests and coach mid-level engineers."
+    ],
+    "nice_to_have": ["ExoPlayer", "Firebase"]
+  },
+  {
+    "id": 406, "title": "Brand Designer", "company": "Trellis Design Studio", "city": "mumbai",
+    "mode": "hybrid", "exp": "mid", "min_lpa": 12, "max_lpa": 20, "posted_days": 1,
+    "skills": ["Illustration", "Branding", "Adobe Suite", "Figma"],
+    "summary": "Create identities and packaging for consumer brands launching this year.",
+    "responsibilities": [
+      "Develop visual identities from moodboard to guidelines.",
+      "Design packaging and campaign artwork.",
+      "Present work to clients with a clear rationale."
+    ],
+    "nice_to_have": ["Motion Graphics", "Print Production"]
+  },
+  {
+    "id": 407, "title": "Account Manager", "company": "Ashirvad Retail", "city": "mumbai",
+    "mode": "onsite", "exp": "mid", "min_lpa": 10, "max_lpa": 16, "posted_days": 2,
+    "skills": ["Client Management", "Sales", "Presentation"],
+    "summary": "Grow relationships with top marketplace sellers and help them expand.",
+    "responsibilities": [
+      "Own a book of 40 sellers and a quarterly growth target.",
+      "Review performance and suggest catalog changes.",
+      "Resolve escalations with the right internal team."
+    ],
+    "nice_to_have": ["Excel", "CRM"]
+  },
+  {
+    "id": 408, "title": "Data Scientist", "company": "Peacock Payments", "city": "mumbai",
+    "mode": "hybrid", "exp": "mid", "min_lpa": 20, "max_lpa": 30, "posted_days": 6,
+    "skills": ["Python", "SQL", "Forecasting", "Machine Learning"],
+    "summary": "Predict settlement volumes and flag merchants likely to churn.",
+    "responsibilities": [
+      "Build churn and volume models and track them in production.",
+      "Turn model output into weekly lists for account teams.",
+      "Keep feature definitions documented and tested."
+    ],
+    "nice_to_have": ["XGBoost", "Airflow"]
+  },
+  {
+    "id": 409, "title": "DevOps Engineer", "company": "Banyan Grid", "city": "mumbai",
+    "mode": "remote", "exp": "mid", "min_lpa": 18, "max_lpa": 28, "posted_days": 3,
+    "skills": ["AWS", "Docker", "Kubernetes", "GitLab CI"],
+    "summary": "Automate delivery for a trading-style low-latency data platform.",
+    "responsibilities": [
+      "Own pipelines, container images and release approvals.",
+      "Improve observability with metrics and tracing.",
+      "Harden secrets and network boundaries."
+    ],
+    "nice_to_have": ["Terraform", "Grafana"]
+  },
+
+  {
+    "id": 501, "title": "Software Engineer (Backend)", "company": "Kiran Aerospace", "city": "delhi-ncr",
+    "mode": "hybrid", "exp": "junior", "min_lpa": 10, "max_lpa": 16, "posted_days": 1,
+    "skills": ["Java", "Spring Boot", "PostgreSQL", "REST APIs"],
+    "summary": "Build the ground software that schedules satellite imaging passes.",
+    "responsibilities": [
+      "Develop and test Spring Boot services.",
+      "Model scheduling constraints with the mission team.",
+      "Add monitoring and runbooks for every new service."
+    ],
+    "nice_to_have": ["Kafka", "Docker"]
+  },
+  {
+    "id": 502, "title": "Growth Marketing Manager", "company": "Ashirvad Retail", "city": "delhi-ncr",
+    "mode": "hybrid", "exp": "mid", "min_lpa": 14, "max_lpa": 22, "posted_days": 2,
+    "skills": ["Performance Marketing", "SEO", "Analytics", "Content"],
+    "summary": "Own paid and organic growth for a marketplace adding 1,000 sellers a month.",
+    "responsibilities": [
+      "Plan and run campaigns across Google and Meta.",
+      "Improve the signup funnel with landing page tests.",
+      "Report CAC and payback every week."
+    ],
+    "nice_to_have": ["Web Analytics", "Email Automation"]
+  },
+  {
+    "id": 503, "title": "Senior Product Designer", "company": "Tamarind Media", "city": "delhi-ncr",
+    "mode": "remote", "exp": "senior", "min_lpa": 24, "max_lpa": 36, "posted_days": 3,
+    "skills": ["Figma", "Design Systems", "Prototyping", "Accessibility"],
+    "summary": "Design the podcast and playlist experience for a growing audio app.",
+    "responsibilities": [
+      "Own end-to-end design for core listening features.",
+      "Extend the design system with accessible components.",
+      "Run usability tests and share what you learn."
+    ],
+    "nice_to_have": ["Motion Design", "User Research"]
+  },
+  {
+    "id": 504, "title": "Data Analyst", "company": "Yamuna Commerce", "city": "delhi-ncr",
+    "mode": "onsite", "exp": "fresher", "min_lpa": 5, "max_lpa": 8, "posted_days": 1,
+    "skills": ["SQL", "Excel", "Power BI"],
+    "summary": "Support category teams with sales, returns and inventory reports.",
+    "responsibilities": [
+      "Write SQL to build recurring category reports.",
+      "Keep Power BI dashboards fresh and accurate.",
+      "Answer everyday questions from category managers."
+    ],
+    "nice_to_have": ["Python", "dbt"]
+  },
+  {
+    "id": 505, "title": "Frontend Engineer", "company": "Kiran Aerospace", "city": "delhi-ncr",
+    "mode": "hybrid", "exp": "mid", "min_lpa": 14, "max_lpa": 22, "posted_days": 4,
+    "skills": ["React", "TypeScript", "Tailwind CSS"],
+    "summary": "Build the mission-control dashboards engineers use during satellite passes.",
+    "responsibilities": [
+      "Ship real-time dashboards with charts and alerts.",
+      "Keep interfaces usable under pressure and on poor networks.",
+      "Add tests for critical operator flows."
+    ],
+    "nice_to_have": ["WebSockets", "D3.js"]
+  },
+  {
+    "id": 506, "title": "Supply Chain Planner", "company": "Konkan Supply Co.", "city": "delhi-ncr",
+    "mode": "onsite", "exp": "mid", "min_lpa": 10, "max_lpa": 17, "posted_days": 2,
+    "skills": ["Excel", "Forecasting", "ERP", "Logistics"],
+    "summary": "Plan stock for a cold-chain network across north India.",
+    "responsibilities": [
+      "Balance stock across six warehouses.",
+      "Improve forecast accuracy with the sales team.",
+      "Cut stock-outs on top 200 SKUs."
+    ],
+    "nice_to_have": ["SQL", "Power BI"]
+  },
+  {
+    "id": 507, "title": "QA Engineer", "company": "Kiran Aerospace", "city": "delhi-ncr",
+    "mode": "onsite", "exp": "fresher", "min_lpa": 4.5, "max_lpa": 7, "posted_days": 3,
+    "skills": ["Manual Testing", "Postman", "SQL", "Bug Tracking"],
+    "summary": "Test flight-planning modules and keep the release checklist dependable.",
+    "responsibilities": [
+      "Test web modules against written requirements.",
+      "Run API checks in Postman and verify SQL results.",
+      "Log defects with recordings and clear steps."
+    ],
+    "nice_to_have": ["Playwright", "Linux"]
+  },
+  {
+    "id": 508, "title": "Sales Development Representative", "company": "Ganga Fintech", "city": "delhi-ncr",
+    "mode": "hybrid", "exp": "fresher", "min_lpa": 4.5, "max_lpa": 7, "posted_days": 1,
+    "skills": ["Cold Calling", "CRM", "Communication"],
+    "summary": "Find and qualify finance teams that need a faster lending stack.",
+    "responsibilities": [
+      "Research accounts and start conversations that matter.",
+      "Book qualified product demos for account executives.",
+      "Keep CRM notes accurate so follow-ups never drop."
+    ],
+    "nice_to_have": ["SaaS", "HubSpot"]
+  },
+  {
+    "id": 509, "title": "AI Solutions Consultant", "company": "Kaveri Cloud Labs", "city": "delhi-ncr",
+    "mode": "remote", "exp": "mid", "min_lpa": 22, "max_lpa": 34, "posted_days": 5,
+    "skills": ["Python", "Prompt Design", "LLM APIs", "Communication"],
+    "summary": "Help enterprise customers put document assistants to work without chasing demos.",
+    "responsibilities": [
+      "Run discovery workshops and scope pilot projects.",
+      "Build small prototypes with the customer's own data.",
+      "Write deployment notes the customer's team can follow."
+    ],
+    "nice_to_have": ["RAG", "Cloud Architecture"]
+  },
+
+  {
+    "id": 601, "title": "Full Stack Engineer", "company": "Coromandel Mobility", "city": "chennai",
+    "mode": "hybrid", "exp": "junior", "min_lpa": 9, "max_lpa": 15, "posted_days": 1,
+    "skills": ["Java", "React", "MySQL", "REST APIs"],
+    "summary": "Build fleet-management tools for electric truck operators.",
+    "responsibilities": [
+      "Develop features across a React front end and Java API.",
+      "Optimise queries for route and charging logs.",
+      "Work with support teams to fix production issues."
+    ],
+    "nice_to_have": ["Spring Boot", "TypeScript"]
+  },
+  {
+    "id": 602, "title": "Mechanical Design Engineer", "company": "Coromandel Mobility", "city": "chennai",
+    "mode": "onsite", "exp": "mid", "min_lpa": 10, "max_lpa": 18, "posted_days": 2,
+    "skills": ["AutoCAD", "SolidWorks", "GD&T"],
+    "summary": "Design battery-pack enclosures and cooling components for electric trucks.",
+    "responsibilities": [
+      "Create 3D models and drawings for manufacturable parts.",
+      "Run tolerance and thermal checks with the analysis team.",
+      "Work with suppliers on prototypes and corrections."
+    ],
+    "nice_to_have": ["ANSYS", "PLM Tools"]
+  },
+  {
+    "id": 603, "title": "Data Engineer", "company": "East Coast Data", "city": "chennai",
+    "mode": "hybrid", "exp": "mid", "min_lpa": 16, "max_lpa": 26, "posted_days": 1,
+    "skills": ["Python", "Spark", "SQL", "Airflow"],
+    "summary": "Build pipelines for a logistics analytics platform used by three ports.",
+    "responsibilities": [
+      "Ingest and model shipment data at scale.",
+      "Own data quality checks and alerting.",
+      "Partner with analysts on shared data models."
+    ],
+    "nice_to_have": ["Databricks", "dbt"]
+  },
+  {
+    "id": 604, "title": "Technical Support Engineer", "company": "East Coast Data", "city": "chennai",
+    "mode": "onsite", "exp": "fresher", "min_lpa": 4.5, "max_lpa": 7, "posted_days": 3,
+    "skills": ["Linux", "Networking", "Ticketing", "Communication"],
+    "summary": "Help customers keep nightly data loads running on time.",
+    "responsibilities": [
+      "Triage support tickets and reproduce failures.",
+      "Write help articles and troubleshooting steps.",
+      "Escalate product bugs with clear evidence."
+    ],
+    "nice_to_have": ["SQL", "Python"]
+  },
+  {
+    "id": 605, "title": "Clinical Data Coordinator", "company": "Nilgiri Health", "city": "chennai",
+    "mode": "onsite", "exp": "junior", "min_lpa": 6, "max_lpa": 10, "posted_days": 2,
+    "skills": ["Excel", "Clinical Data", "Attention to Detail"],
+    "summary": "Keep patient trial records complete and audit-ready across two hospital sites.",
+    "responsibilities": [
+      "Enter and verify clinical trial data each day.",
+      "Resolve queries from the monitoring team.",
+      "Prepare files for internal audits."
+    ],
+    "nice_to_have": ["REDCap", "Basic Statistics"]
+  },
+  {
+    "id": 606, "title": "Senior Software Engineer", "company": "Coromandel Mobility", "city": "chennai",
+    "mode": "hybrid", "exp": "senior", "min_lpa": 26, "max_lpa": 38, "posted_days": 4,
+    "skills": ["Go", "Kubernetes", "PostgreSQL", "Distributed Systems"],
+    "summary": "Own the trip-planning services that route 4,000 electric trucks a day.",
+    "responsibilities": [
+      "Design reliable Go services with clear failure modes.",
+      "Lead design reviews and improve on-call health.",
+      "Mentor engineers and raise the testing bar."
+    ],
+    "nice_to_have": ["gRPC", "Redis"]
+  },
+  {
+    "id": 607, "title": "Social Media Executive", "company": "Tamarind Media", "city": "chennai",
+    "mode": "hybrid", "exp": "fresher", "min_lpa": 3.6, "max_lpa": 6, "posted_days": 1,
+    "skills": ["Canva", "Instagram", "Copywriting"],
+    "summary": "Run the daily social calendar for a regional entertainment brand.",
+    "responsibilities": [
+      "Create and schedule daily posts and stories.",
+      "Reply to comments and track engagement.",
+      "Share a weekly report with what to repeat."
+    ],
+    "nice_to_have": ["Video Editing", "Tamil Writing"]
+  },
+  {
+    "id": 608, "title": "UX Writer", "company": "Trellis Design Studio", "city": "chennai",
+    "mode": "remote", "exp": "mid", "min_lpa": 12, "max_lpa": 20, "posted_days": 5,
+    "skills": ["Copywriting", "UX", "Style Guides"],
+    "summary": "Write interface copy that helps first-time users finish tasks without help.",
+    "responsibilities": [
+      "Craft onboarding, error and empty-state copy.",
+      "Maintain a tone-of-voice guide and review changes.",
+      "Pair with designers on content-first screens."
+    ],
+    "nice_to_have": ["Localisation", "Figma"]
+  },
+  {
+    "id": 609, "title": "Network Engineer", "company": "Banyan Grid", "city": "chennai",
+    "mode": "onsite", "exp": "mid", "min_lpa": 8, "max_lpa": 14, "posted_days": 3,
+    "skills": ["Cisco", "Routing", "Firewalls", "CCNA"],
+    "summary": "Run the campus network that connects a power-trading floor to three data centres.",
+    "responsibilities": [
+      "Maintain routers, switches and firewall rules.",
+      "Troubleshoot latency and packet loss quickly.",
+      "Document changes and keep failover tested."
+    ],
+    "nice_to_have": ["BGP", "Load Balancers"]
+  }
+]

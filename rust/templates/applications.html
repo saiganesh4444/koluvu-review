@@ -1,0 +1,39 @@
+{% extends 'dashboard_base.html' %}{% block dash %}
+<div class="tw" data-applications>
+<div class="tw-head"><img src="/assets/img/twinny-mini.webp" width="62" height="62" alt=""><div><h1>Applications</h1>
+<p>Review each application before sharing it. Preparing a draft keeps it private.</p></div></div>
+<div class="tw-consent"><div><strong>{{drafts|length}} of 50 saved</strong>
+<p>{{scan_status or 'Turn on automatic preparation to get up to three new drafts per scan.'}}</p>
+<a class="text-link" href="/dashboard/twinny#preferences">Manage alerts and preparation</a></div>
+<a class="btn btn-ink" href="/dashboard/jobs">Find live matches</a></div>
+{% for d in drafts %}
+<details class="tw-fold kv-draft" id="draft-{{d.key}}">
+<summary>{{d.title}} · {{ d.company }} <span class="kv-tag">{{d.status}} · {{d.score}}%</span></summary>
+<p>{{d.city}} · Prepared {{d.date}} · {{d.email}}</p>
+<form data-key="{{d.key}}" data-rev="{{d.rev}}">
+<fieldset {% if d.status!='draft' %}disabled{% endif %}>
+<div class="tw-grid"><label>First name<input name="first_name" value="{{d.first_name}}" maxlength="120" required></label><label>Last name<input name="last_name" value="{{d.last_name}}" maxlength="120" {% if d.supported %}required{% endif %}></label></div>
+<label>Résumé<textarea name="resume_text" rows="12" maxlength="30000" required>{{d.resume_text}}</textarea></label>
+<label>Cover letter<textarea name="cover_letter_text" rows="8" maxlength="30000" required>{{d.cover_letter_text}}</textarea></label>
+{% if d.questions %}<h3>Employer questions</h3>{% endif %}
+{% for q in d.questions %}<label>{{q.label}}{% if q.required %} · Required to send{% endif %}
+{% if q.choices %}<select name="{{q.name}}" data-answer><option value="">Choose an answer</option>{% for c in q.choices %}<option value="{{c.value}}" {% if d.answers[q.name]==c.value|string %}selected{% endif %}>{{c.label}}</option>{% endfor %}</select>
+{% else %}<textarea name="{{q.name}}" data-answer rows="3" maxlength="4000">{{d.answers[q.name]}}</textarea>{% endif %}</label>{% endfor %}
+{% if d.status=='draft' %}<button class="btn btn-ink" value="save">Save review</button>{% endif %}
+</fieldset>
+<details class="tw-info"><summary>Practise likely interview questions</summary><p>Only for you. These answers stay out of the application.</p>
+{% for item in d.prep %}<strong>{{ item.q }}</strong><p>{{item.a}}</p>{% endfor %}</details>
+<div class="tw-row"><button type="button" class="k-link" data-export>Download documents</button>
+<a class="text-link" target="_blank" rel="noopener noreferrer" href="{{d.url}}">Open employer form ↗</a></div>
+{% if d.status=="applied" %}<p>Recorded in <a class="text-link" href="/dashboard/tracker">your tracker</a>.</p>
+{% else %}
+{% if d.status!='draft' %}<p>Submission unconfirmed. Check with the employer before taking any further action.</p>
+{% elif d.supported %}<p>Verify your email under Settings. Review your contact details, documents and every answer. Sending shares these with {{d.company}} for this specific opening. Changes to your profile do not update a saved draft.</p>
+<button class="btn btn-verm" value="send" {% if d.rev==1 %}disabled{% endif %}>Send saved application</button>
+{% else %}<p>Complete this application on the employer’s site. Return here to update your tracker.</p>{% endif %}
+<button class="btn btn-line" value="manual" formnovalidate>I've applied on the employer site</button>
+{% endif %}
+{% if d.status in ['draft','applied'] %}<button class="k-link" value="remove" formnovalidate>Remove draft</button>{% endif %}
+<p role="status" aria-live="polite"></p></form></details>
+{% else %}<div class="tw-fold"><h3>Your first application</h3><p>Choose “Prepare application” beside a live match. Twinny will draft a résumé, a cover letter and interview prompts using your profile.</p></div>{% endfor %}
+</div><script type="module" src="/assets/applications.js"></script>{% endblock %}

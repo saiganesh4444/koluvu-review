@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="wrap kx k-studio">
+ <section class="k-hero">
+  <div><h1>Hi, I’m Twinny<span>.</span></h1><p>{% if user %}{{user.first}}, let’s{% else %}Let’s{% endif %} share your work with employers, find the right role and practise for interviews.</p>
+  <div class="k-row"><button class="btn btn-ink" data-ask><i data-icon="MessageCircle"></i> Ask Twinny</button><a class="btn btn-line" href="/dashboard/twinny">Teach Twinny &amp; inbox</a><button data-tour class="k-link"><i data-icon="Play"></i> Take the tour <small>0:34</small></button></div></div>
+  {% include 'partials/robot.html' %}
+ </section>
+ <nav class="k-tabs" aria-label="Twinny tools">
+ {% for id,label,icon in [('overview','Overview','LayoutDashboard'),('interview','Interview','GraduationCap'),('resume','Résumé','FileText'),('plan','4-week plan','CalendarCheck'),('recruiter','Recruiter view','ShieldCheck'),('salary','Salary','TrendingUp')] %}
+ <a href="?mode={{id}}" data-tab="{{id}}"><i data-icon="{{icon}}"></i>{{label}}</a>{% endfor %}
+ </nav>
+ <div id="role-row"><div class="k-row"><h2 id="tool-heading">My preparation</h2><select id="role" aria-label="Target role"></select></div>
+ <div class="k-row k-source"><span id="sync-label"></span><button class="k-link" id="custom-role">+ Use a job description</button></div></div>
+ <div id="tool" aria-live="off"><div class="k-loader"><img src="/assets/img/twinny-mini.webp" alt="">Preparing Twinny…</div></div>
+</div>
+<dialog class="kx" id="custom"><form id="custom-form"><div class="k-row"><h2>Practise for your job</h2><button class="k-icon" type="button" data-close aria-label="Close"><i data-icon="X"></i></button></div><label>Role and company<input id="custom-title" maxlength="150" required></label><label>Job description<textarea id="custom-text" rows="8" required minlength="35" maxlength="10000"></textarea></label><button class="btn btn-ink">Use this role</button></form></dialog>
+<script type="module" src="/assets/studio.js"></script>
+{% endblock %}

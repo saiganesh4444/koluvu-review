@@ -1,0 +1,24 @@
+{# expects `j` (JobView) and optional `show_match` #}
+<article class="ticket reveal" data-reveal>
+  <div class="ticket-side">
+    <span class="ticket-avatar" aria-hidden="true">{{ j.initials }}</span>
+    {% if j.match_label %}<span class="score-pill"><b>{{ j.match_score }}</b><span>{{ j.match_label }}</span></span>{% endif %}
+    <span class="ticket-time">{{ j.posted_label }}</span>
+  </div>
+  <div class="ticket-main">
+    <p class="ticket-meta"><span class="ticket-co">{{ j.company }}</span><span class="dot-sep" aria-hidden="true">·</span><span>{{ j.city_name }}</span></p>
+    <h3 class="ticket-title"><a href="{{ j.href }}">{{ j.title }}</a></h3>
+    <p class="ticket-sum">{{ j.summary }}</p>
+    <ul class="ticket-skills" aria-label="Skills">
+      {% for s in j.skills %}{% if loop.index <= 4 %}<li>{{ s }}</li>{% endif %}{% endfor %}
+      {% if j.skills|length > 4 %}<li class="more">+{{ j.skills|length - 4 }}</li>{% endif %}
+    </ul>
+    <p class="ticket-facts"><strong>{{ j.salary_label }}</strong><span class="dot-sep" aria-hidden="true">·</span>{{ j.exp_long }}<span class="dot-sep" aria-hidden="true">·</span>{{ j.mode_label }}</p>
+    <div class="ticket-foot">
+      <a class="ticket-link" href="{{ j.href }}">See the role <span aria-hidden="true">→</span></a> <a href="/twinny?job={{ j.id }}" class="ticket-link">Check fit ↗</a>
+      {% if j.applied %}<span class="flag flag-applied">Applied</span>{% endif %}
+      {% if j.saved %}<span class="flag flag-saved">Saved</span>{% endif %}
+      {% if j.passed %}<span class="flag flag-passed">Passed</span>{% endif %}
+    </div>
+  </div>
+</article>

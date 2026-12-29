@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-hero nf-hero">
+  <div class="wrap nf-grid">
+    <div class="nf-copy">
+      <p class="nf-code" aria-hidden="true">404</p>
+      <h1 class="page-title">{{ heading }}</h1>
+      <p class="page-lede">{{ lede }}</p>
+      <form class="hero-search" action="/jobs" method="get" role="search">
+        <label class="sr-only" for="nf-q">Search practice roles</label>
+        <input id="nf-q" name="q" type="search" placeholder="Search role, skill or company" autocomplete="off">
+        <button class="btn btn-ink" type="submit">Search roles</button>
+      </form>
+      <div class="nf-links">
+        <a class="btn btn-verm" href="/">Go to the home page</a>
+        <a class="btn btn-line" href="/jobs">Browse all {{ total_jobs }} roles</a>
+      </div>
+      <p class="nf-cities">Or try a city:
+        {% for c in cities %}<a href="/jobs/jobs-in-{{ c.slug }}">{{ c.name }}</a>{% if not loop.last %}<span aria-hidden="true">·</span>{% endif %}{% endfor %}
+      </p>
+    </div>
+    <div class="nf-art" data-tilt>
+      <div class="nf-ticket">
+        <span class="nf-ticket-k">Lost ticket</span>
+        <strong>This page is not in the file.</strong>
+        <span class="nf-ticket-s">Try these practice roles</span>
+        <ul class="nf-list">
+          {% for j in suggestions %}
+          <li><a href="{{ j.href }}"><span>{{ j.title }}</span><em>{{ j.company }} · {{ j.city_name }}</em></a></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

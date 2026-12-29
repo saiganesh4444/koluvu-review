@@ -1,0 +1,23 @@
+<details id="compose" class="tw-fold">
+  <summary>Draft a résumé and cover letter for any job</summary>
+  <p>Use a live opening or paste a job description. Twinny selects work examples from your profile. Your drafts can include contact details and profile links. Review them before saving or sharing.</p>
+  <form id="compose-form">
+    <div class="tw-grid">
+      <label>Role<input required name="title" maxlength="145"></label>
+      <label>Employer<input required name="company" maxlength="100"></label>
+    </div>
+    <label>Job description<textarea required name="text" rows="4" minlength="25" maxlength="24000"></textarea></label>
+    <button class="btn btn-ink">Create both drafts</button>
+  </form>
+  <div id="compose-results" hidden>
+    {% for key,title in [('resume','Résumé'),('cover','Cover letter')] %}
+    <form action="/dashboard/resumes" method="post" class="tw-item">
+     <input type="hidden" name="kind" value="{{key}}">
+     <label>{{title}} name<input name="name" maxlength="60" required></label>
+     <label>Review {{title|lower}}<textarea rows="11" name="text" maxlength="20000" required id="draft-{{key}}"></textarea></label>
+     <div class="tw-row"><button type="button" class="btn btn-ink" data-save-doc>Save {{title|lower}}</button><button type="button" class="btn btn-line" data-download>Download text</button></div>
+    </form>
+    {% endfor %}
+  </div>
+</details>
+<script type="module" src="/assets/documents.js"></script>

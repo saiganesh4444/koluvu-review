@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-hero">
+  <div class="wrap">
+    <p class="crumb"><a href="/">Home</a> <span aria-hidden="true">/</span> Jobs</p>
+    <h1 class="page-title">Find your next role.</h1>
+    <p class="page-lede">Explore {{ listing.total_all }} sample roles across {{ total_cities }} cities for interview practice.</p><a href="/live" class="btn btn-ink">See live employer openings ↗</a>
+  </div>
+</section>
+
+<section class="sec sec-listing">
+  <div class="wrap">
+    {% include "partials/listing.html" %}
+  </div>
+</section>
+
+<section class="sec sec-cities sec-cities-compact">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="sec-title">Browse by city</h2>
+      <p class="sec-lede">Each city has its own page with local companies and pay bands.</p>
+    </div>
+    <div class="city-grid">
+      {% for c in cities %}
+      <a class="city-card reveal" href="/jobs/jobs-in-{{ c.slug }}" data-reveal style="--d: {{ loop.index0 * 50 }}ms">
+        <span class="city-img"><img src="{{ c.image }}" width="1344" height="756" loading="lazy" alt="{{ c.name }} city view."></span>
+        <span class="city-body">
+          <span class="city-top"><strong class="city-name">{{ c.name }}</strong><span class="city-count">{{ c.count }} roles</span></span>
+          <span class="city-tag">{{ c.tagline }}</span>
+          <span class="city-go">Practice roles <span aria-hidden="true">→</span></span>
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-final">
+  <div class="wrap final-band">
+    <h2>Want roles ranked for you?</h2>
+    <p>Make a free Twinny. Every role gets a fit score and the reasons behind it, so you know where to spend your evening.</p>
+    <div class="final-cta">
+      <a class="btn btn-verm btn-lg" href="/signup">Make your Twinny <span class="btn-arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn-line btn-lg" href="/ats-resume-checker">Score my resume first</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

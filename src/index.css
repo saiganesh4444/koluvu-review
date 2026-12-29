@@ -1,0 +1,157 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Brand-distinctive, non-AI tonal palettes:
+   - Zero purple/blue gradients, zero electric-on-black, zero cream+terracotta, zero AI green.
+   - Zero pure #000000 or sterile #FFFFFF wireframes.
+   - One restrained brand accent in 3 flat shades (base, hover, tint/border) per theme. */
+
+:root, [data-template='archive-crimson'] {
+  /* Default: Oxblood & Cool Architectural Mist (editorial monograph, press & rail aesthetic) */
+  --c-hero-bg: 28 36 43;         /* Deep slate charcoal #1C242B */
+  --c-hero-soft: 37 48 58;       /* Elevated slate #25303A */
+  --c-hero-line: 53 68 82;       /* Slate hairline #354452 */
+  --c-hero-accent: 230 211 179;  /* Muted antique parchment #E6D3B3 (flat, calm, zero neon) */
+  --c-hero-accent-hover: 214 192 156;
+  --c-canvas: 236 239 242;       /* Cool mist paper #ECEFF2 */
+  --c-surface: 248 249 250;      /* Soft porcelain card #F8F9FA */
+  --c-muted: 224 228 233;        /* Tinted recess well #E0E4E9 */
+  --c-ink: 28 36 43;             /* Slate ink #1C242B */
+  --c-ink-secondary: 70 83 94;   /* Mid slate #46535E */
+  --c-ink-tertiary: 97 112 125;  /* Muted slate #61707D */
+  --c-line: 203 210 217;         /* Hairline border #CBD2D9 */
+  --c-line-strong: 174 183 194;  /* Crisp border #AEB7C2 */
+  --c-accent: 140 29 44;         /* Single accent: Heritage Oxblood #8C1D2C */
+  --c-accent-hover: 107 20 32;   /* Shade 2: Deep Oxblood #6B1420 */
+  --c-accent-tint: 245 235 236;  /* Shade 3: Soft Oxblood Tint #F5EBEC */
+  --c-accent-border: 223 195 199;
+}
+
+[data-template='petrol-pewter'] {
+  /* Alternate: Prussian Steel & Cool Pewter (Swiss engineering & optical instrument palette) */
+  --c-hero-bg: 30 34 38;         /* Gunmetal #1E2226 */
+  --c-hero-soft: 40 46 52;
+  --c-hero-line: 58 66 74;
+  --c-hero-accent: 216 210 197;  /* Warm pewter silver #D8D2C5 */
+  --c-hero-accent-hover: 199 192 177;
+  --c-canvas: 235 238 240;       /* Cool pewter #EBEEF0 */
+  --c-surface: 247 248 249;      /* Soft chalk #F7F8F9 */
+  --c-muted: 222 227 231;
+  --c-ink: 30 34 38;
+  --c-ink-secondary: 72 80 88;
+  --c-ink-tertiary: 99 108 117;
+  --c-line: 202 209 215;
+  --c-line-strong: 172 181 190;
+  --c-accent: 36 73 110;         /* Single accent: Prussian Steel #24496E */
+  --c-accent-hover: 27 55 84;    /* Shade 2: Deep Steel #1B3754 */
+  --c-accent-tint: 233 239 245;  /* Shade 3: Pale Steel #E9EFF5 */
+  --c-accent-border: 191 206 222;
+}
+
+[data-template='umber-plum'] {
+  /* Alternate: Espresso Umber & Dusty Plum (editorial print & bookbinding palette) */
+  --c-hero-bg: 38 32 29;         /* Warm espresso #26201D */
+  --c-hero-soft: 51 43 39;
+  --c-hero-line: 74 62 56;
+  --c-hero-accent: 226 205 190;  /* Pale stone blush #E2CDBE */
+  --c-hero-accent-hover: 210 186 168;
+  --c-canvas: 239 236 231;       /* Tinted parchment-grey #EFECE7 */
+  --c-surface: 248 246 242;      /* Soft laid paper #F8F6F2 */
+  --c-muted: 227 222 215;
+  --c-ink: 38 32 29;
+  --c-ink-secondary: 85 74 68;
+  --c-ink-tertiary: 112 99 92;
+  --c-line: 210 203 194;
+  --c-line-strong: 184 175 164;
+  --c-accent: 122 62 82;         /* Single accent: Dusty Plum #7A3E52 */
+  --c-accent-hover: 96 47 64;    /* Shade 2: Deep Plum #602F40 */
+  --c-accent-tint: 243 234 237;  /* Shade 3: Soft Plum Tint #F3EAED */
+  --c-accent-border: 217 192 201;
+}
+
+@layer base {
+  html {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    background-color: rgb(var(--c-canvas));
+    color: rgb(var(--c-ink));
+    -webkit-font-smoothing: antialiased;
+  }
+  body { overflow-x: hidden; overflow-x: clip; }
+  /* Prevent automatic iOS zoom on form focus while preserving crisp desktop sizing */
+  @media (max-width: 767px) {
+    input:not([type='range']):not([type='checkbox']):not([type='radio']),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+  input[type='range'], input[type='checkbox'], input[type='radio'] {
+    accent-color: rgb(var(--c-accent));
+  }
+  :focus-visible { outline: 2px solid rgb(var(--c-accent)); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.font-editorial { font-family: 'Newsreader', Georgia, serif; font-weight: 400; letter-spacing: -0.02em; }
+.font-metric { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+
+.pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* Smooth route & tab transitions */
+@keyframes viewEnter {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.page-transition { animation: viewEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes panelFade {
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.tab-panel { animation: panelFade 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Gentle mechanical motion utilities */
+@keyframes robotFloat {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -5px, 0); }
+}
+.robot-float { animation: robotFloat 5.2s ease-in-out infinite; }
+
+@keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.ring-spin-slow { animation: spinSlow 24s linear infinite; transform-origin: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .robot-float, .ring-spin-slow { animation: none !important; }
+}
+
+.media-zoom img { transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
+.media-zoom:hover img { transform: scale(1.04); }
+
+.custom-cursor { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; transform: translate3d(-50%, -50%, 0) scale(0); opacity: 0; transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.custom-cursor.is-active { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(1); }
+@media (prefers-reduced-motion: reduce), (pointer: coarse) { .custom-cursor { display: none !important; } }
+
+.skip-link { position: absolute; left: -9999px; top: 0; z-index: 100; background: rgb(var(--c-accent)); color: rgb(var(--c-surface)); padding: 0.75rem 1.25rem; font-weight: 600; border-radius: 0 0 0.5rem 0; }
+.skip-link:focus { left: 0; }
+
+.chip-scroll { overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+.chip-scroll::-webkit-scrollbar { display: none; }
+
+/* Subtle architectural drafting grid — flat, no glow blobs */
+.studio-grid {
+  background-image: linear-gradient(to right, rgba(236, 239, 242, 0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(236, 239, 242, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+@media print {
+  header, footer, nav, .no-print { display: none !important; }
+  body { background: #ffffff !important; color: #1c242b !important; }
+}

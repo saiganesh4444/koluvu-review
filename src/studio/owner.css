@@ -1,0 +1,40 @@
+.owner-head{background:#fff;border-bottom:1px solid #d8dee5;position:sticky;top:0;z-index:30}
+.owner-top,.owner-identity,.owner-roles,.owner-util,.owner-util button,.owner-help,.owner-feedback .mk-btn,.owner-clear{display:flex;align-items:center}
+.owner-top{min-height:72px;justify-content:space-between;gap:18px}
+.owner-identity{gap:16px;color:#506072;font-size:14px;font-weight:600}
+.owner-logo{font:750 30px/1.2 Arial,system-ui,sans-serif;letter-spacing:-2px;color:#151e28}
+.owner-logo span{color:#bd3527}
+.owner-roles{background:#edf0f4;padding:4px;border-radius:10px;gap:4px}
+.owner-roles button{font-size:15px;font-weight:650;border-radius:7px;padding:8px 17px}
+.owner-roles button[aria-pressed=true]{background:#202e3c;color:white;box-shadow:0 1px 2px #16213220}
+.owner-util{gap:20px}
+.owner-util button{gap:7px;font-size:15px;min-height:42px;font-weight:600}
+.owner-util button:hover{color:var(--red)}
+.owner-banner{background:#fbf4e9;border-bottom:1px solid #e6d9c6}
+.owner-help{padding-block:17px;gap:24px;justify-content:space-between}
+.owner-help small{display:block;letter-spacing:.09em;font-size:.76rem;font-weight:700;color:#825321}
+.owner-help strong{display:block;font-size:1.1rem;margin-top:3px}
+.owner-help p{color:#425062;font-size:.94rem}
+.owner-help .mk-actions{flex-shrink:0}
+.mk nav{scroll-margin-top:215px}
+.mk .mk-hero[hidden]{display:none}
+.owner-feedback,.owner-sample,.owner-text{display:grid;gap:18px;margin-bottom:14px}
+.owner-feedback .mk-btn,.owner-clear{gap:8px}
+.owner-feedback>label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.owner-feedback>label:has(textarea){display:block}
+.owner-feedback>label select{flex:0 0 195px;margin:0}
+.owner-feedback p,.owner-sample p{font-size:15px;line-height:1.6;color:#435669}
+.owner-example h3,.owner-example .mk-split{margin-bottom:12px}
+.owner-text ol{list-style:decimal;padding-left:24px}
+.owner-text li{margin:6px 0}
+.mk .owner-clear{display:flex;margin-bottom:18px}
+.mk .owner-clear input{width:18px;height:18px;margin:0}
+.sample-intro{background:#193439;color:white;border-radius:12px;padding:26px}
+.sample-intro h3{font-size:clamp(25px,3vw,40px);max-width:480px;margin:16px 0}
+.sample-intro small,.sample-intro p{color:#e0e9cd}
+.sample-project{border-bottom:1px solid #d6dfe5;padding-bottom:12px}
+.mk .mk-hero>.mk-wrap{padding-block:30px}
+.mk [role=dialog]{max-height:92dvh}
+@media(min-width:901px){.owner-banner{position:sticky;top:72px;z-index:21}}
+@media(max-width:900px){.owner-top{gap:9px;flex-wrap:wrap;padding:10px 0}.owner-identity{gap:10px}.owner-roles{order:3;width:100%}.owner-roles button{width:50%;padding:8px 5px}.owner-util{gap:14px}.owner-help{align-items:start;gap:12px;flex-direction:column}.owner-help .mk-actions{flex-wrap:wrap}.mk nav{scroll-margin-top:340px}.owner-logo{font-size:26px}.owner-identity>span{font-size:13px}}
+@media(max-width:550px){.owner-util span,.owner-identity>span{display:none}.owner-feedback>label{display:block}.owner-feedback>label select{margin-top:8px}.owner-feedback .mk-split{grid-template-columns:1fr}.owner-example .mk-split>div{display:flex;gap:10px;justify-content:space-between;align-items:center}.owner-help p{font-size:14px}.owner-roles button{font-size:14px}.mk .mk-hero h1{font-size:clamp(27px,8vw,34px)}.mk .mk-hero p{margin-bottom:16px}.mk .mk-hero>.mk-wrap{padding-block:22px}.mk .mk-hero .mk-btn{padding:9px 11px;font-size:14px}}

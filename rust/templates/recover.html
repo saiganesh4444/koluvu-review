@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block content %}<section class="wrap auth-wrap"><h1 class="auth-title">Recover your account</h1>
+{% if integrations.mail %}<form method="post" class="form-card" action="/recover">
+<label>Email address<input name="email" type="email" value="{{email}}" required autocomplete="email"></label>
+{% if step %}<p>If your email is registered, check your inbox. Your code expires in 15 minutes.</p>
+{% if failed %}<p role="alert">Check your code and password or request a new code.</p>{% endif %}
+<label>Recovery code<input name="token" required autocomplete="one-time-code"></label>
+<label>New password, at least 10 characters<input type="password" name="password" minlength="10" maxlength="128" required autocomplete="new-password"></label>{% endif %}
+<button class="btn btn-ink">{{"Update password" if step else "Email me a code"}}</button></form>
+{% else %}<p>Email recovery is disabled on this server.</p>{% endif %}<a href="/signin" class="text-link">Return to sign in</a></section>{% endblock %}
