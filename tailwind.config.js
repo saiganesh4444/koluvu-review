@@ -33,9 +33,9 @@ export default {
         crimson: { DEFAULT: '#8C1D2C', tint: '#F6EAEB', border: '#DFC0C4' },
       },
       fontFamily: {
-        serif: ['"Newsreader"', 'Georgia', 'serif'],
-        sans: ['"DM Sans"', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        serif: ['Manrope', 'system-ui', 'sans-serif'],
+        sans: ['Manrope', 'system-ui', 'sans-serif'],
+        display: ['Manrope', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         paper: '0 1px 2px rgba(28, 36, 43, 0.05), 0 6px 18px rgba(28, 36, 43, 0.06)',

@@ -2,19 +2,19 @@
 .owner-top,.owner-identity,.owner-roles,.owner-util,.owner-util button,.owner-help,.owner-feedback .mk-btn,.owner-clear{display:flex;align-items:center}
 .owner-top{min-height:72px;justify-content:space-between;gap:18px}
 .owner-identity{gap:16px;color:#506072;font-size:14px;font-weight:600}
-.owner-logo{font:750 30px/1.2 Arial,system-ui,sans-serif;letter-spacing:-2px;color:#151e28}
-.owner-logo span{color:#bd3527}
-.owner-roles{background:#edf0f4;padding:4px;border-radius:10px;gap:4px}
+.owner-logo{font:800 30px/1.2 Manrope,system-ui,sans-serif;letter-spacing:-2px;color:#191a1f}
+.owner-logo span{color:#ff5936}
+.owner-roles{background:#edeeeb;padding:4px;border-radius:10px;gap:4px}
 .owner-roles button{font-size:15px;font-weight:650;border-radius:7px;padding:8px 17px}
-.owner-roles button[aria-pressed=true]{background:#202e3c;color:white;box-shadow:0 1px 2px #16213220}
+.owner-roles button[aria-pressed=true]{background:#191a1f;color:white;box-shadow:0 1px 2px #16213220}
 .owner-util{gap:20px}
 .owner-util button{gap:7px;font-size:15px;min-height:42px;font-weight:600}
 .owner-util button:hover{color:var(--red)}
-.owner-banner{background:#fbf4e9;border-bottom:1px solid #e6d9c6}
+.owner-banner{background:#ffede4;border-bottom:1px solid #f0d0c0}
 .owner-help{padding-block:17px;gap:24px;justify-content:space-between}
-.owner-help small{display:block;letter-spacing:.09em;font-size:.76rem;font-weight:700;color:#825321}
+.owner-help small{display:block;letter-spacing:.09em;font-size:.76rem;font-weight:700;color:#96351d}
 .owner-help strong{display:block;font-size:1.1rem;margin-top:3px}
-.owner-help p{color:#425062;font-size:.94rem}
+.owner-help p{color:#494b50;font-size:.94rem}
 .owner-help .mk-actions{flex-shrink:0}
 .mk nav{scroll-margin-top:215px}
 .mk .mk-hero[hidden]{display:none}
@@ -33,8 +33,26 @@
 .sample-intro h3{font-size:clamp(25px,3vw,40px);max-width:480px;margin:16px 0}
 .sample-intro small,.sample-intro p{color:#e0e9cd}
 .sample-project{border-bottom:1px solid #d6dfe5;padding-bottom:12px}
-.mk .mk-hero>.mk-wrap{padding-block:30px}
+
 .mk [role=dialog]{max-height:92dvh}
 @media(min-width:901px){.owner-banner{position:sticky;top:72px;z-index:21}}
-@media(max-width:900px){.owner-top{gap:9px;flex-wrap:wrap;padding:10px 0}.owner-identity{gap:10px}.owner-roles{order:3;width:100%}.owner-roles button{width:50%;padding:8px 5px}.owner-util{gap:14px}.owner-help{align-items:start;gap:12px;flex-direction:column}.owner-help .mk-actions{flex-wrap:wrap}.mk nav{scroll-margin-top:340px}.owner-logo{font-size:26px}.owner-identity>span{font-size:13px}}
-@media(max-width:550px){.owner-util span,.owner-identity>span{display:none}.owner-feedback>label{display:block}.owner-feedback>label select{margin-top:8px}.owner-feedback .mk-split{grid-template-columns:1fr}.owner-example .mk-split>div{display:flex;gap:10px;justify-content:space-between;align-items:center}.owner-help p{font-size:14px}.owner-roles button{font-size:14px}.mk .mk-hero h1{font-size:clamp(27px,8vw,34px)}.mk .mk-hero p{margin-bottom:16px}.mk .mk-hero>.mk-wrap{padding-block:22px}.mk .mk-hero .mk-btn{padding:9px 11px;font-size:14px}}
+@media(max-width:900px){.owner-top{gap:9px;flex-wrap:wrap;padding:10px 0}.owner-identity{gap:10px}.owner-roles{order:3;width:100%}.owner-roles button{width:50%;padding:8px 5px}.owner-util{gap:4px}.owner-util button{min-width:40px;justify-content:center}.owner-help{align-items:start;gap:12px;flex-direction:column}.owner-help .mk-actions{flex-wrap:wrap}.mk nav{scroll-margin-top:132px}.owner-logo{font-size:26px}.owner-identity>span{font-size:13px}}
+@media(max-width:550px){.owner-util span,.owner-identity>span{display:none}.owner-feedback>label{display:block}.owner-feedback>label select{margin-top:8px}.owner-feedback .mk-split{grid-template-columns:1fr}.owner-example .mk-split>div{display:flex;gap:10px;justify-content:space-between;align-items:center}.owner-help p{font-size:14px}.owner-roles button{font-size:14px}}
+
+.owner-help .mk-actions .mk-btn{background:#191a1f}
+@media (max-width:550px){
+  .owner-help .mk-actions,.owner-help .mk-actions .mk-btn{width:100%}
+  .owner-help .mk-actions .mk-btn{justify-content:center}
+  .owner-help {padding-block:14px}
+  .owner-help strong{font-size:1rem}
+  .owner-roles button{min-height:40px}
+  .owner-feedback .mk-btn{width:100%;justify-content:center}
+}
+.owner-back{min-width:40px;min-height:42px;display:grid;place-items:center;border-radius:50%}
+.owner-back:hover{background:var(--paper)}
+@media(max-width:370px) {
+  .owner-top,.owner-identity,.owner-util{gap:2px}
+  .owner-identity .owner-logo{font-size:23px}
+  .owner-util button{font-size:14px}
+  .owner-util button:nth-child(2) svg{display:none}
+}

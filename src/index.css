@@ -70,9 +70,16 @@
   --c-accent-border: 217 192 201;
 }
 
+@font-face {
+  font-family: Manrope;
+  src: url('../rust/assets/fonts/Manrope.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
 @layer base {
   html {
-    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    font-family: Manrope, system-ui, sans-serif;
     background-color: rgb(var(--c-canvas));
     color: rgb(var(--c-ink));
     -webkit-font-smoothing: antialiased;
@@ -100,8 +107,19 @@
   }
 }
 
-.font-editorial { font-family: 'Newsreader', Georgia, serif; font-weight: 400; letter-spacing: -0.02em; }
-.font-metric { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+.font-editorial { font-family: Manrope, system-ui, sans-serif; font-weight: 750; letter-spacing: -0.035em; line-height: 1.15; }
+.classic-title.font-editorial {
+  font-size: clamp(2.05rem, 4.6vw, 3.5rem);
+  line-height: 1.1;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+@media(max-width:639px) {
+  .classic-title [data-hero-line] {display:inline}
+  .classic-title [data-hero-line] + [data-hero-line]::before {content:" "}
+}
+.font-editorial.italic, .font-editorial .italic { font-style: normal; }
+.font-metric { font-family: Manrope, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 
 .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
 

@@ -90,11 +90,16 @@ function Studio({saved,storageError}) {
     showToast('Copied available Classic Studio records. The originals are unchanged.');
   }
   return <>
-    {scope.pathname==='/koluvu-review/' && <a className="block bg-pine text-white text-center py-3 font-semibold" href={new URL('assets/Student-Studio-Review.html',scope).href}>Try the guided buyer and seller demo</a>}
     {error && <div role="alert" className="bg-crimson-tint text-crimson px-5 py-3 text-sm">Browser storage is unavailable. Changes may be lost on reload.</div>}
-    <StudentStudio key={epoch} workspace={workspace} Catalog={Catalog} image={image} />
+    <StudentStudio key={epoch} workspace={workspace} Catalog={Catalog} image={image}
+      controls={scope.pathname==='/koluvu-review/' && (
+        <a className="studio-guide" href={new URL('assets/Student-Studio-Review.html',scope).href}>
+          Try the guided buyer and seller demo <span aria-hidden="true">↗</span>
+        </a>
+      )}
+    />
     <div className="bg-canvas border-t border-line">
-      <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 flex flex-wrap gap-4 items-center justify-between text-sm text-ink-secondary">
+      <div className="studio-content py-6 flex flex-wrap gap-4 items-center justify-between text-sm text-ink-secondary">
         <p>Studio drafts and images stay in this browser and are visible to anyone using it.</p>
         <div className="flex gap-5 flex-wrap">
           {legacy && <button type="button" className="underline" onClick={restore}>Copy my Classic Studio work</button>}

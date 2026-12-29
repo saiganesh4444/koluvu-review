@@ -328,15 +328,14 @@ export function StudentStudio({workspace, Catalog, image = url => url, controls}
 
   return (
     <div className="bg-canvas min-h-screen">
-      {/* Editorial Dark Hero */}
-      <section className="bg-obsidian text-white border-b border-obsidian-line">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-10 grid lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 space-y-4">
-            <p className="text-xs font-metric text-moss uppercase tracking-widest">Koluvu Student Studio</p>
+      <section className="studio-hero bg-obsidian text-white border-b border-obsidian-line">
+        <div className={Catalog ? "studio-lead" : "max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-10 grid lg:grid-cols-12 gap-8 items-center"}>
+          <div className={Catalog ? "studio-copy" : "lg:col-span-7 space-y-4"}>
+            <p className="studio-label text-xs font-metric text-moss uppercase tracking-widest">Koluvu Student Studio</p>
             <h1 className="font-editorial text-4xl sm:text-5xl text-white leading-[1.06]">
               Build a portfolio.<br />Sell your student work.
             </h1>
-            <p className="text-sm sm:text-base text-white/80 max-w-[55ch] leading-relaxed">
+            <p className={Catalog ? "studio-intro" : "text-sm sm:text-base text-white/80 max-w-[55ch] leading-relaxed"}>
               Compare portfolio quotes, plan a B.Tech project with your team or sell a project kit to other students.
             </p>
             <div className="studio-actions flex flex-wrap gap-3 pt-1">
@@ -349,9 +348,10 @@ export function StudentStudio({workspace, Catalog, image = url => url, controls}
                 Request final-year build
               </button>
             </div>
-            <p className="text-xs text-white/75 leading-relaxed">Demo on this browser. Sample makers and orders. No money is collected or transferred.</p>
+            <p className="studio-disclaimer text-xs text-white/75 leading-relaxed">Sample makers and orders. Payments are simulated in this browser.</p>
+            {controls}
           </div>
-          <div className="hidden lg:block lg:col-span-5">
+          <div className={Catalog ? "studio-visual" : "hidden lg:block lg:col-span-5"}>
             <div className="rounded-xl overflow-hidden border border-white/15 aspect-[16/10] bg-obsidian-soft">
               <img src={image('./images/market-studio.jpg')} alt="University engineering desks in a bright modern Indian lab" className="w-full h-full object-cover" />
             </div>
@@ -359,7 +359,7 @@ export function StudentStudio({workspace, Catalog, image = url => url, controls}
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-10 space-y-8">
+      <div className={Catalog ? "studio-content pt-5 pb-10 space-y-8" : "max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-10 space-y-8"}>
         <div ref={navigation} className="studio-tabs grid grid-cols-2 lg:grid-cols-4 gap-1 border-b border-line scroll-mt-24" role="tablist" aria-label="Student Studio">
           {[
             { id: 'portfolio', label: 'Portfolio Studio', icon: FileUser },
@@ -462,8 +462,8 @@ export function StudentStudio({workspace, Catalog, image = url => url, controls}
               {/* Verified Past-Work Qualifiers */}
               <aside className="lg:col-span-4 space-y-4">
                 <div>
-                  <h2 className="font-editorial text-2xl text-ink">Qualified makers</h2>
-                  <p className="text-xs text-ink-secondary">Sample profiles with ratings and previous work.</p>
+                  <h2 className="font-editorial text-3xl text-ink">Qualified makers</h2>
+                  <p className="text-sm text-ink-secondary">Sample profiles with ratings and previous work.</p>
                 </div>
                 <div className="space-y-3">
                   {verifiedMakers.map((m) => (

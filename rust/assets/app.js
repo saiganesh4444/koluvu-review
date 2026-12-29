@@ -7,6 +7,33 @@
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
+  // Keep all workspace links available without pushing the page below the fold on phones.
+  var workspaceNav = $('.dash-side .dash-nav');
+  var identity = $('.dash-side .dash-id');
+  if (workspaceNav && identity) {
+    var toggle = document.createElement('button');
+    workspaceNav.id = 'workspace-links';
+    toggle.type = 'button';
+    toggle.className = 'workspace-toggle';
+    toggle.textContent = 'Sections';
+    toggle.setAttribute('aria-controls', workspaceNav.id);
+    function expandWorkspace(open) {
+      toggle.setAttribute('aria-expanded', String(open));
+      workspaceNav.classList.toggle('is-collapsed', !open);
+    }
+    toggle.addEventListener('click', function () {
+      expandWorkspace(toggle.getAttribute('aria-expanded') !== 'true');
+    });
+    $('.dash-side').addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && toggle.offsetWidth && toggle.getAttribute('aria-expanded') === 'true') {
+        expandWorkspace(false);
+        toggle.focus();
+      }
+    });
+    identity.append(toggle);
+    expandWorkspace(false);
+  }
+
   // Fragments stay in the browser when a protected page redirects to sign-in.
   var destination = $('.auth-main form input[name="next"]');
   if (destination && location.hash) {

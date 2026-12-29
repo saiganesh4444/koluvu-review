@@ -21,9 +21,11 @@ const result=await build({
 });
 const start=result.outputFiles[0].text;
 if(/api\.razorpay\.com|RAZORPAY_KEY|X-Koluvu-Key.{0,10}key/.test(start))throw Error('Unexpected live integration in demo');
+const face=(await readFile('rust/assets/fonts/Manrope.woff2')).toString('base64');
+const fontLicense=await readFile('rust/assets/fonts/Manrope-LICENSE','utf8');
 const page='<!DOCTYPE html><html lang="en-IN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
-  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'wasm-unsafe-eval\'; img-src data:; style-src \'unsafe-inline\'; connect-src \'none\'; object-src \'none\'; form-action \'none\'; base-uri \'none\'">'+
-  '<meta name="referrer" content="no-referrer"><title>Koluvu Student Studio · Owner review</title><style>body{margin:0;background:#f4f6f8;color:#1c242b;font:16px/1.6 system-ui}#start{max-width:520px;margin:15vh auto;padding:24px}</style>'+
+  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'wasm-unsafe-eval\'; img-src data:; font-src data:; style-src \'unsafe-inline\'; connect-src \'none\'; object-src \'none\'; form-action \'none\'; base-uri \'none\'">'+
+  '<meta name="referrer" content="no-referrer"><title>Koluvu Student Studio · Owner review</title><style>/* '+fontLicense.replaceAll('*/','* /')+' */@font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url(data:font/woff2;base64,'+face+') format("woff2")}body{margin:0;background:#f7f7f5;color:#191a1f;font:16px/1.55 Manrope,system-ui,sans-serif}#start{max-width:520px;margin:15vh auto;padding:24px}</style>'+
   '<body><div id="start">Opening the Student Studio review…<noscript>Open this HTML file in Chrome or Edge with JavaScript enabled.</noscript></div><main id="review"></main>'+
   '<script>/* '+sqlLicense.replaceAll('*/','* /')+' */\n'+(sql+'\n;'+start).replace(/<\/script/ig,'<\\/script')+'</script></body></html>';
 const dest=path.resolve(process.argv[2]||'dist-owner/Student-Studio-Review.html');

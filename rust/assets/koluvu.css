@@ -22,13 +22,14 @@
   --line-strong: #c8cac9;
   --font-display: Manrope, system-ui, sans-serif;
   --font-body: var(--font-display);
+  --font-mono: var(--font-body);
   --accent: #ff623d;
   --glow: #ffbea0;
   --sun: #ffede4;
   --head: color-mix(in srgb, var(--card) 91%, transparent);
   --tint: #e3f6ea;
   --green: #146547;
-  --code: 'DM Mono', monospace;
+  --code: var(--font-body);
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -47,6 +48,19 @@
   --sun: #392825;
   --tint: #163b32;
   --green: #87e6b9;
+}
+input, textarea, select, button, option, input::file-selector-button {
+  font-family: var(--font-body);
+}
+code, pre, kbd {
+  font-family: 'DM Mono', ui-monospace, monospace;
+}
+:where(h1, h2, h3) {
+  overflow-wrap: break-word;
+}
+@media (max-width: 767px) {
+  main input:not([type=radio],[type=checkbox],[type=range],[type=file],[type=submit]),
+  main textarea, main select { font-size: 16px; }
 }
 body {
   font-size: 1rem;

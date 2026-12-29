@@ -50,5 +50,6 @@ With the local preview running, use a second terminal with Python, Playwright an
 ```sh
 python rust/scripts/check-pages.py
 python rust/scripts/check-studio.py
+python rust/scripts/check-typography.py
 python marketplace/check-offline.py dist/assets/Student-Studio-Review.html dist/review-checks
 ```

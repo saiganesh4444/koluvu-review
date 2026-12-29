@@ -222,11 +222,11 @@ export function Marketplace({scope,image,review=false,offline}){
    {offline&&<offline.Controls {...{role,info,tab,ready,busy,toAccount,switchTab,open}}/>}
    {review&&!offline&&<div className="review-bar"><div className="mk-row mk-wrap"><span><b>Private owner review</b> · Test accounts and simulated payments</span><div className="mk-actions">
     {['buyer','seller'].map(who=><button key={who} aria-pressed={role===who} className="mk-switch" onClick={()=>toAccount(who)}>{who==='buyer'?'Buyer':'Seller'}</button>)}</div></div></div>}
-   <section className="mk-hero" hidden={!!offline && tab!=='market'}><div className="mk-wrap">
-    <div><small>Koluvu Student Studio</small>
+   <section className="mk-hero studio-hero" hidden={!!offline && tab!=='market'}><div className="mk-wrap studio-lead">
+    <div><small className="studio-label">Koluvu Student Studio</small>
      <h1>Build a portfolio.<br/>Sell your student work.</h1>
-     <p>Find a maker, share a B.Tech project brief or sell your own work. Agree on the price and delivery before you pay.</p>
-     <div className="mk-actions">
+     <p className="studio-intro">Find a maker, share a B.Tech project brief or sell your own work. Agree on the price and delivery before you pay.</p>
+     <div className="mk-actions studio-actions">
        <button className="mk-btn" disabled={!ready} onClick={()=>open('listing',{category:category||'portfolio'})}>Sell your work</button>
        <button className="mk-btn alt" disabled={!ready} onClick={()=>open('brief',{category:category||'portfolio'})}>Request a quote</button>
        {!review&&<a href={url('students?demo=1')}>Original demo</a>}
@@ -236,7 +236,7 @@ export function Marketplace({scope,image,review=false,offline}){
    </div></section>
    <div className="mk-wrap mk-body">
    <nav ref={nav} aria-label="Studio sections">{tabs.map(([id,name,Icon])=><button className={tab===id?'active':''} onClick={()=>switchTab(id)} key={id}><Icon size={17}/>{name}</button>)}</nav>
-   <div className="mk-row mk-summary"><span>{offline?'Offline review · Only use sample data. No money moves.':review?'Viewing as '+(role==='seller'?'seller':'buyer')+' · Switch roles above to review both sides.':!ready?'Loading Student Studio…':!signed?'Browse publicly. Sign in to sell, quote or order.':activeOrders+' active orders · '+counts+' incoming quotes'}</span>
+   <div className="mk-row mk-summary"><span>{offline?'Use sample data. All payments are simulated.':review?'Viewing as '+(role==='seller'?'seller':'buyer')+' · Switch roles above to review both sides.':!ready?'Loading Student Studio…':!signed?'Browse publicly. Sign in to sell, quote or order.':activeOrders+' active orders · '+counts+' incoming quotes'}</span>
     <div className="mk-actions">{!signed&&!review&&<a className="mk-link" href={login}>Sign in</a>}<button className="mk-link" onClick={refresh}><RefreshCw size={15}/> Refresh</button></div></div>
    {error&&!form&&<div className="mk-error" role="alert">{error}</div>}
    {ready&&info.mode==='off'&&!review&&<p className="mk-warn">Razorpay activation pending. You can arrange orders and exchange quotes. No payments are being collected.</p>}

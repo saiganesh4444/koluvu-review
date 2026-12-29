@@ -66,7 +66,7 @@ export function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-16 lg:pt-16 lg:pb-22">
           <div className="grid lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <h1 aria-label="Verified hiring and student project studio for India." className="font-editorial text-[clamp(2.15rem,6.6vw,4.55rem)] leading-[1.05] text-white break-words">
+              <h1 aria-label="Verified hiring and student project studio for India." className="classic-title font-editorial text-white break-words">
                 <span data-hero-line className="block">Real careers &amp; custom</span>
                 <span data-hero-line className="block text-moss italic">student builds, protected.</span>
               </h1>

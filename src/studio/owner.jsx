@@ -1,6 +1,6 @@
 import React,{useState,useEffect} from 'react';
 import {createRoot} from 'react-dom/client';
-import {RotateCcw,ClipboardCheck,Download,BookOpen} from 'lucide-react';
+import {RotateCcw,ClipboardCheck,Download,BookOpen,ArrowLeft} from 'lucide-react';
 import {Modal} from '../components/Modal.jsx';
 import {Marketplace} from './Marketplace.jsx';
 import {openWorkspace,starterID,offerID} from './owner-db.js';
@@ -109,7 +109,10 @@ function Tools({role,info,ready,busy,tab,switchTab,toAccount,open}){
  return <>
    <header className="owner-head">
      <div className="mk-wrap owner-top">
-      <div className="owner-identity"><button onClick={()=>{switchTab('market');requestAnimationFrame(()=>window.scrollTo(0,0));}} aria-label="Studio home" className="owner-logo">koluvu<span>.</span></button><span>Owner preview</span></div>
+      <div className="owner-identity">
+       {/^https?:$/.test(location.protocol) && location.pathname.endsWith('/koluvu-review/assets/Student-Studio-Review.html') &&
+         <button type="button" className="owner-back" aria-label="Back to Student Studio" title="Back to Student Studio" onClick={()=>location.assign('../students/')}><ArrowLeft size={20}/></button>}
+       <button onClick={()=>{switchTab('market');requestAnimationFrame(()=>window.scrollTo(0,0));}} aria-label="Studio home" className="owner-logo">koluvu<span>.</span></button><span>Owner preview</span></div>
       <div className="owner-roles" aria-label="Sample accounts">{['buyer','seller'].map(w=><button key={w} disabled={waiting} onClick={()=>choose(w)} aria-pressed={role===w}>{w==='buyer'?'Buyer':'Seller'}<span>{w==='buyer'?' · Asha':' · Dev'}</span></button>)}</div>
       <div className="owner-util">
        <button aria-label="Guide" onClick={()=>setMenu('guide')}><BookOpen size={17}/><span>Guide</span></button>

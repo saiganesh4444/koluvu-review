@@ -89,8 +89,8 @@ export function Catalog({workspace, image, book, startSelling}) {
       </div>
       <div className="space-y-6">
         {/* Filter bar */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-line pb-4">
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist">
+        <div className="catalog-toolbar flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-line pb-4">
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Listing type">
             {[
               { id: 'all', label: `All (${marketListings.length})` },
               { id: 'project', label: 'Project Kits' },
@@ -109,10 +109,10 @@ export function Catalog({workspace, image, book, startSelling}) {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="catalog-filters flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-2 bg-surface border border-line rounded-md px-3 min-h-[38px]">
               <Search className="w-3.5 h-3.5 text-ink-tertiary" />
-              <input aria-label="Search market" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search React, ML, Power BI..." className="bg-transparent text-xs focus:outline-none w-40" />
+              <input aria-label="Search market" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search listings" className="bg-transparent text-sm focus:outline-none min-w-0 w-full" />
             </div>
             <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)} className="min-h-[38px] px-2.5 rounded-md border border-line bg-surface text-xs">
               {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}

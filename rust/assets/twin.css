@@ -622,3 +622,39 @@
     width: 100%;
   }
 }
+
+@media(max-width:600px) {
+  .tw-nav {
+    gap:0 .75rem;
+    justify-content:space-between;
+  }
+  .tw-nav a {
+    min-height:44px;
+    display:flex;
+    align-items:center;
+    font-size:.875rem;
+  }
+  .tw-nav[aria-label="Twinny workspace"] a:last-child {
+    flex-basis:100%;
+    justify-content:center;
+    margin:4px 0 10px;
+    padding:.6rem;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:26px;
+  }
+}
+@media(max-width:410px) {
+  .tw-nav[aria-label="Twinny workspace"] {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:.25rem .5rem;
+    border:0;
+  }
+  .tw-nav[aria-label="Twinny workspace"] a {
+    justify-content:center;
+    font-size:.875rem;
+    text-align:center;
+  }
+  .tw-nav[aria-label="Twinny workspace"] a:last-child {grid-column:1/-1;margin-bottom:0}
+}
