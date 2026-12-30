@@ -1714,11 +1714,14 @@ pub async fn onboarding(
         Ok(u) => u,
         Err(r) => return r,
     };
-    if user.tw.completion() >= 60 {
+    let force_voice = matches!(q.get("voice").map(String::as_str), Some("1"))
+        || matches!(q.get("edit").map(String::as_str), Some("1"));
+    if user.tw.completion() >= 60 && !force_voice {
         let dest = dashboard_redirect(q.get("next").cloned(), "/dashboard");
         return redirect(&dest);
     }
     let mut c = dash_ctx(&st, &headers, "/onboarding", &user, "Set up your Twinny");
+    c.insert("voice_focus".into(), json!(force_voice));
     if let Some(k) = q.get("notice") {
         set_notice(&mut c, k);
     }
@@ -1798,6 +1801,7 @@ pub async fn onboarding_post(
     } else {
         "any".to_string()
     };
+    let blocked_line = s(&form, "blocked").trim().chars().take(400).collect::<String>();
     let done = {
         let mut db = st.db.lock().unwrap();
         if let Some(u) = db.users.get_mut(&user.id) {
@@ -1812,6 +1816,16 @@ pub async fn onboarding_post(
             u.tw.notice_period = notice_period;
             u.tw.exp_band = exp_band;
             u.tw.work_mode = work_mode;
+            if !blocked_line.is_empty() && u.twin.prefs.blocked.len() + blocked_line.len() < 1500 {
+                for line in blocked_line.lines().map(str::trim).filter(|l| !l.is_empty()) {
+                    if !u.twin.prefs.blocked.lines().any(|e| e.trim().eq_ignore_ascii_case(line)) {
+                        if !u.twin.prefs.blocked.is_empty() {
+                            u.twin.prefs.blocked.push('\n');
+                        }
+                        u.twin.prefs.blocked.push_str(line);
+                    }
+                }
+            }
             u.tw.completion() >= 60
         } else {
             false

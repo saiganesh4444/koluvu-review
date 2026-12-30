@@ -1,4 +1,5 @@
 import { steps, narrate, unlockSpeech } from './narration.js';
+import { voiceCapabilities, startDictation } from './voice.js';
 import {
   $,
   $$,
@@ -196,96 +197,30 @@ async function mic(btn) {
     return;
   }
   if (capturing) return;
-  unlockSpeech();
-  capturing = true;
-  let stream, ctx, node, timer;
   const box = document.getElementById(btn.dataset.mic);
-  let observer;
-  const release = () => {
-    clearTimeout(timer);
-    observer?.disconnect();
-    node?.disconnect();
-    stream?.getTracks().forEach((t) => t.stop());
-    ctx?.close().catch(() => {});
-    recording = null;
-    btn.innerHTML = icon('Mic');
-    btn.classList.remove('recording');
-    btn.setAttribute('aria-label', 'Start recording');
-    capturing = false;
-    mood('');
-  };
-  try {
-    stop();
-    if (!(await state()).voice)
-      throw Error('Microphone transcription is offline. You can still type your message.');
-    if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext)
-      throw Error('Microphone input needs a supported browser on localhost or HTTPS.');
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    if (!btn.isConnected || btn.closest('dialog:not([open])')) {
-      release();
-      return;
-    }
-    ctx = new AudioContext();
-    await ctx.resume();
-    const source = ctx.createMediaStreamSource(stream);
-    node = ctx.createScriptProcessor(4096, 1, 1);
-    const chunks = [];
-    node.onaudioprocess = (e) => {
-      const a = e.inputBuffer.getChannelData(0);
-      chunks.push(a.slice());
-      signal = Math.min(1, Math.max(...a) * 4);
-    };
-    source.connect(node);
-    node.connect(ctx.destination);
-    mood('listening');
-    btn.innerHTML = icon('Square');
-    btn.classList.add('recording');
-    btn.setAttribute('aria-label', 'Stop recording');
-    status.textContent = 'Listening · tap stop';
-    btn.focus();
-    recording = async (cancel = false) => {
-      const rate = ctx.sampleRate;
-      release();
-      if (cancel || !chunks.length) return;
-      const data = new Float32Array(chunks.length * 4096);
-      chunks.forEach((c, i) => data.set(c, i * 4096));
-      const bytes = new Int16Array(Math.floor((data.length * 16000) / rate));
-      for (let i = 0; i < bytes.length; i++)
-        bytes[i] = Math.max(-1, Math.min(1, data[Math.floor((i * rate) / 16000)])) * 32767;
-      btn.disabled = true;
-      btn.innerHTML = '…';
-      mood('thinking');
-      status.textContent = 'Transcribing…';
-      try {
-        const r = await fetch('/api/listen', { method: 'POST', body: bytes });
-        if (!r.ok) throw Error();
-        const { text } = await r.json();
-        if (!text) {
-          note('No speech detected. Try again.');
-          return;
-        }
-        if (!box.isConnected || btn.closest('dialog:not([open])')) return;
-        box.value = (box.value + ' ' + text).trim().slice(0, box.maxLength > 0 ? box.maxLength : 5000);
-        box.dispatchEvent(new Event('input', { bubbles: true }));
-        box.focus();
-        if (box === input && liveNarration) $('#read-replies').checked = true;
-      } catch {
-        note('Transcription failed. Try again or type your answer.');
-      } finally {
-        btn.innerHTML = icon('Mic');
-        btn.disabled = false;
-        mood('');
-      }
-    };
-    observer = new MutationObserver(() => {
-      if (!btn.isConnected) recording?.(true);
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    timer = setTimeout(() => recording?.(), 45000);
-  } catch (e) {
-    release();
-    note(e.name === 'NotAllowedError' ? 'Microphone access declined. You can still type.' : e.message);
-  }
+  stop();
+  capturing = true;
+  recording = startDictation({
+    button: btn,
+    target: box,
+    onLevel: (v) => {
+      signal = v;
+    },
+    onState: (kind, text) => {
+      mood(kind === 'idle' ? '' : kind);
+      if (text) status.textContent = text;
+    },
+    onFinal: () => {
+      if (box === input && liveNarration) $('#read-replies').checked = true;
+    },
+    onError: (msg) => {
+      if (msg) note(msg);
+    },
+    onEnd: () => {
+      capturing = false;
+      recording = null;
+    },
+  });
 }
 window.addEventListener('pagehide', () => {
   recording?.(true);
@@ -423,7 +358,7 @@ function bubble(text, owner = false, href = '', label = '', source = '') {
   return item.querySelector('.k-icon');
 }
 async function greet() {
-  const w = await state();
+  const [w, caps] = await Promise.all([state(), voiceCapabilities()]);
   if (log.childElementCount) return;
   liveNarration = !!w.narration?.live;
   $('#read-label').textContent = liveNarration ? 'Read replies aloud' : 'Play recorded tips';
@@ -436,7 +371,11 @@ async function greet() {
   log.firstElementChild.append(greeting);
   $('#chat-info').textContent =
     (liveNarration ? '' : 'Tour recordings only. New replies are text only. ') +
-    (w.voice ? 'Review your transcript before sending.' : 'Microphone input is offline.');
+    (caps.whisper
+      ? 'Local microphone ready — review transcript before sending.'
+      : caps.speechRec
+        ? 'Browser voice input ready — tap Mic to speak.'
+        : 'Voice input unavailable here; type below.');
 }
 async function ask(text) {
   if (busy || !text.trim()) return;

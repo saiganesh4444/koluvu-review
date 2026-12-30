@@ -1,9 +1,15 @@
 <div class="tw-interview" data-guide-chat="{{guide}}">
-  <label class="tw-tick"><input type="checkbox" data-auto-question> {{'Ask AI to suggest another interview question from this brief' if guide=='scout' else 'Use AI to adapt follow-up questions to my answers'}}</label>
+  <div class="tw-voice-bar">
+    <button type="button" class="btn btn-line btn-sm" data-guide-mic aria-label="Speak your answer" aria-pressed="false">Speak answer</button>
+    <label class="tw-tick tw-voice-toggle"><input type="checkbox" data-guide-voice> Read questions aloud</label>
+    <span class="tw-voice-meter" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span>
+    <span class="tw-voice-hint" role="status" data-guide-voice-status>Voice &amp; text ready</span>
+  </div>
+  <label class="tw-tick"><input type="checkbox" data-auto-question checked> {{'Suggest another interview question from this brief' if guide=='scout' else 'Adapt follow-up questions to my answers'}}</label>
   <div class="tw-dialogue" role="log" aria-live="polite"></div>
   <form class="tw-say">
     <label><span>{{'Tell Scout about the role' if guide=='scout' else 'Tell Twinny about your work'}}</span>
-    <textarea rows="3" required maxlength="{{3000 if guide=='scout' else 300}}" placeholder="{{'Type a reply or paste a job description' if guide=='scout' else 'Write in your own words…'}}"></textarea></label>
+    <textarea rows="3" required maxlength="{{3000 if guide=='scout' else 300}}" placeholder="{{'Type or speak a reply, or paste a job description' if guide=='scout' else 'Speak or write in your own words…'}}"></textarea></label>
     <div class="tw-row"><button class="btn btn-ink" type="submit">Continue</button>
     <button type="button" class="btn btn-line" data-back>Back</button>
     <button type="button" class="k-link" data-restart>Start over</button></div>

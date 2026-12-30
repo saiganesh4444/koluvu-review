@@ -315,3 +315,27 @@ fn alternatives_handles_overlapping_skill_spans_and_unicode() {
     crate::ranking::alternatives(&mut dup, "Good to have: Go or Rust.");
     assert_eq!(dup, vec!["Go or Rust"]);
 }
+
+#[test]
+fn smart_followup_adapts_to_gaps_and_scout_context() {
+    let q_num = crate::knowledge::smart_followup(
+        "Checkout Latency",
+        "I rebuilt checkout API with Rust and Postgres.",
+        "measurable outcome",
+    );
+    assert!(q_num.contains("measurable outcome") && q_num.contains("Rust"), "{q_num}");
+
+    let q_trade = crate::knowledge::smart_followup(
+        "Checkout Latency",
+        "I rebuilt checkout API with Rust and cut p95 latency by 40%.",
+        "trade-off",
+    );
+    assert!(q_trade.contains("scale") || q_trade.contains("trade-off"), "{q_trade}");
+
+    let q_scout = crate::knowledge::smart_followup(
+        "Backend Engineer",
+        "Python, FastAPI, PostgreSQL",
+        "scout",
+    );
+    assert!(q_scout.contains("Python") && q_scout.ends_with('?'), "{q_scout}");
+}

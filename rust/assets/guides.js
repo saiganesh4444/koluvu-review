@@ -1,3 +1,6 @@
+import { icon } from './core.js';
+import { voiceCapabilities, startDictation, speakPrompt, stopSpeaking } from './voice.js';
+
 // Each conversation is an unsaved draft. The candidate or employer reviews the result.
 export function conversations({ root, make, submit, inspect, learn }) {
   for (const box of root.querySelectorAll('[data-guide-chat]')) {
@@ -10,6 +13,10 @@ export function conversations({ root, make, submit, inspect, learn }) {
       final = find('[data-chat-final]'),
       next = find('[type=submit]');
     const auto = find('[data-auto-question]');
+    const micBtn = find('[data-guide-mic]');
+    const voiceToggle = find('[data-guide-voice]');
+    const voiceStatus = find('[data-guide-voice-status]');
+    const meterBars = [...box.querySelectorAll('.tw-voice-meter b')];
     const responses = [],
       transcript = [];
     const status = make('p', '', 'tw-status');
@@ -17,6 +24,66 @@ export function conversations({ root, make, submit, inspect, learn }) {
     const ai = make('button', 'Ask a more specific question', 'k-link');
     ai.type = 'button';
     form.append(ai, status);
+    let stopMic = null;
+    const setBars = (v = 0) => {
+      for (const [i, b] of meterBars.entries()) {
+        b.style.height =
+          4 + v * 17 * (0.45 + 0.55 * Math.abs(Math.sin(i * 1.9 + performance.now() / 160))) + 'px';
+      }
+    };
+    const maybeSpeak = (text) => {
+      if (!voiceToggle?.checked || !text) return;
+      speakPrompt(text, {
+        onStart: () => {
+          if (voiceStatus) voiceStatus.textContent = 'Twinny speaking…';
+        },
+        onEnd: () => {
+          setBars(0);
+          if (voiceStatus) voiceStatus.textContent = 'Your turn — speak or type';
+        },
+        onError: (msg) => {
+          if (voiceStatus && msg) voiceStatus.textContent = msg;
+        },
+      });
+    };
+    if (micBtn) {
+      micBtn.innerHTML = icon('Mic') + ' Speak answer';
+      voiceCapabilities().then((caps) => {
+        if (voiceStatus) voiceStatus.textContent = caps.sttLabel;
+        if (!caps.speakAvailable && voiceToggle) voiceToggle.closest('label').hidden = true;
+      });
+      micBtn.onclick = () => {
+        if (stopMic) {
+          stopMic(false);
+          return;
+        }
+        stopMic = startDictation({
+          button: micBtn,
+          target: input,
+          onLevel: setBars,
+          onState: (_k, msg) => {
+            if (voiceStatus && msg) voiceStatus.textContent = msg;
+          },
+          onError: (msg) => {
+            if (voiceStatus && msg) voiceStatus.textContent = msg;
+          },
+          onEnd: () => {
+            stopMic = null;
+            setBars(0);
+          },
+        });
+      };
+      if (voiceToggle) {
+        voiceToggle.onchange = () => {
+          if (!voiceToggle.checked) stopSpeaking();
+          else if (keys[responses.length]) maybeSpeak(prompt());
+        };
+      }
+      window.addEventListener('pagehide', () => {
+        stopMic?.(true);
+        stopSpeaking();
+      });
+    }
     const keys = scout
       ? [
           'title',
@@ -107,7 +174,9 @@ export function conversations({ root, make, submit, inspect, learn }) {
       ai.textContent = scout ? 'Suggest another interview question' : 'Ask a more specific question';
       back.disabled = !responses.length;
       if (key) {
-        log.append(make('p', prompt(), 'tw-question'));
+        const currentPrompt = prompt();
+        log.append(make('p', currentPrompt, 'tw-question'));
+        maybeSpeak(currentPrompt);
         if (scout && key === 'required' && (hints.evidence?.length || hints.excluded?.length)) {
           const box = make('div', '', 'tw-info');
           box.append(make('strong', 'Why Scout suggested these (verify before screening)'));
@@ -294,6 +363,7 @@ export function conversations({ root, make, submit, inspect, learn }) {
         } else {
           custom = question;
           log.lastElementChild.textContent = question;
+          maybeSpeak(question);
         }
         status.textContent = '';
         log.scrollTop = log.scrollHeight;
@@ -306,6 +376,8 @@ export function conversations({ root, make, submit, inspect, learn }) {
     };
     form.onsubmit = async (e) => {
       e.preventDefault();
+      stopMic?.(true);
+      stopSpeaking();
       const key = keys[responses.length],
         value = input.value.trim();
       if (!key || next.disabled) return;
@@ -347,6 +419,8 @@ export function conversations({ root, make, submit, inspect, learn }) {
       render(old);
     };
     find('[data-restart]').onclick = () => {
+      stopMic?.(true);
+      stopSpeaking();
       responses.length = 0;
       transcript.length = 0;
       custom = '';

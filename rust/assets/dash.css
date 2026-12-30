@@ -252,3 +252,24 @@
 .jd-highlight { margin-top:8px; padding:12px 14px; border-radius:10px; border:1px solid rgba(127,127,127,0.28); font-family:inherit; font-size:0.92rem; line-height:1.55; max-height:320px; overflow:auto; }
 mark.jd-hit { background:rgba(16,185,129,0.22); color:inherit; border-radius:4px; padding:0 3px; }
 mark.jd-miss { background:rgba(239,68,68,0.18); color:inherit; border-radius:4px; padding:0 3px; text-decoration:underline dotted rgba(239,68,68,0.65); }
+
+.tw-voice-bar { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; padding:.65rem .85rem; margin:.6rem 0; border:1px solid var(--line); border-radius:14px; background:var(--paper-2); }
+.tw-voice-bar .btn { min-height:44px; padding:.45rem .9rem; display:inline-flex; align-items:center; gap:.45rem; }
+.tw-voice-bar .btn .k-svg { width:17px; height:17px; }
+.tw-voice-bar .btn.recording { background:var(--verm-dark,#c5391b); color:#fff; border-color:transparent; }
+.tw-voice-bar .tw-voice-toggle { margin:0; font-size:.86rem; white-space:nowrap; min-height:44px; display:inline-flex; align-items:center; gap:.45rem; }
+.tw-voice-meter { display:inline-flex; align-items:center; gap:3px; height:22px; padding:0 4px; }
+.tw-voice-meter b { display:block; width:3px; height:4px; border-radius:3px; background:var(--accent,#e34524); transition:height 70ms linear; }
+.tw-voice-hint { font-size:.83rem; color:var(--ink-soft); margin-left:auto; }
+.onboard-voice { margin-bottom:1rem; }
+.onboard-voice-head { display:flex; align-items:center; gap:.85rem; flex-wrap:wrap; margin-bottom:.65rem; }
+.onboard-voice-head img { border-radius:50%; background:var(--sun); flex-shrink:0; }
+.onboard-voice-step { margin-left:auto; font-size:.82rem; font-weight:700; padding:3px 10px; border-radius:999px; background:var(--paper-2); border:1px solid var(--line); }
+.onboard-voice .tw-dialogue { margin:.65rem 0; display:flex; flex-direction:column; gap:.45rem; }
+.onboard-voice-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; margin-top:.65rem; }
+.onboard-voice-actions .k-link { color:var(--verm-dark,#c5391b); border:0; background:transparent; padding:.55rem .25rem; font-weight:700; font-size:.9rem; cursor:pointer; }
+.onboard-voice-pill { margin-top:.55rem; padding:.55rem .8rem; border-radius:10px; background:var(--tint); font-size:.85rem; color:var(--ink-2); }
+.onboard-voice [data-ob-final] { margin-top:.85rem; padding:.9rem 1rem; border-radius:14px; background:var(--paper-2); }
+@media (max-width:640px) {
+  .tw-voice-hint { margin-left:0; flex-basis:100%; }
+}

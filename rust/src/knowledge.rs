@@ -335,6 +335,9 @@ pub async fn inspect(
                         question = r.into()
                     }
                 }
+                if question.is_empty() {
+                    question = smart_followup(&req.title, &req.text, &req.context);
+                }
             }
             return Json(json!({"question":question})).into_response();
         }
@@ -422,4 +425,81 @@ pub fn documents(u: &User, title: &str, company: &str, jd: &str) -> (String, Str
         e.detail = lines.join("\n")
     }
     (crate::dashboard::twinny_to_resume_text(&v), letter)
+}
+
+/// Generates a context-aware follow-up question without calling an external LLM.
+pub(crate) fn smart_followup(title: &str, text: &str, context: &str) -> String {
+    let role = if title.trim().is_empty() {
+        "this work".to_owned()
+    } else {
+        short(title.trim(), 70)
+    };
+    let lower = text.to_lowercase();
+    let found_skills = skills(text);
+    let skill = found_skills
+        .first()
+        .map(String::as_str)
+        .unwrap_or("your primary stack");
+
+    if context.eq_ignore_ascii_case("scout") {
+        let pick = found_skills
+            .iter()
+            .find(|s| !lower.contains(&format!("{} question", s.to_lowercase())))
+            .or_else(|| found_skills.first())
+            .map(String::as_str)
+            .unwrap_or("the core stack");
+        return format!(
+            "Tell me about a production system you built or debugged with {pick} relevant to {role} — what failed or slowed down, and how did you fix it?"
+        );
+    }
+
+    let has_number = text.chars().any(|c| c.is_ascii_digit()) || lower.contains('%');
+    let has_owner = [
+        "i ",
+        "i’ve",
+        "i've",
+        "my ",
+        "personally",
+        "owned",
+        "built",
+        "designed",
+        "led ",
+        "migrated",
+        "wrote",
+        "reduced",
+        "improved",
+    ]
+    .iter()
+    .any(|w| lower.contains(w));
+    let has_tradeoff = [
+        "trade",
+        "instead",
+        "chose",
+        "alternative",
+        "because",
+        "cost",
+        "latency",
+        "downside",
+        "compromise",
+    ]
+    .iter()
+    .any(|w| lower.contains(w));
+
+    if !has_number {
+        format!(
+            "What measurable outcome or before-and-after improvement came from your {skill} work on {role}?"
+        )
+    } else if !has_owner {
+        format!(
+            "Which parts of {role} ({skill}) did you personally design, code, or debug yourself?"
+        )
+    } else if !has_tradeoff {
+        format!(
+            "What technical trade-off or constraint shaped how you built {role} with {skill}?"
+        )
+    } else {
+        format!(
+            "If you had to scale {role} in production tomorrow, what would you change or harden next?"
+        )
+    }
 }
