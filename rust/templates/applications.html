@@ -25,6 +25,9 @@
 {% for item in d.prep %}<strong>{{ item.q }}</strong><p>{{item.a}}</p>{% endfor %}</details>
 <div class="tw-row"><button type="button" class="k-link" data-export>Download documents</button>
 <button type="button" class="k-link" data-copy-packet>Copy full application packet</button>
+<button type="button" class="k-link" data-copy-field="resume_text">Copy résumé</button>
+<button type="button" class="k-link" data-copy-field="cover_letter_text">Copy cover letter</button>
+<button type="button" class="k-link" data-print-resume>Print / Save PDF résumé</button>
 <a class="text-link" target="_blank" rel="noopener noreferrer" href="{{d.url}}">Open employer form ↗</a></div>
 {% if d.status=="applied" %}<p>Recorded in <a class="text-link" href="/dashboard/tracker">your tracker</a>.</p>
 {% else %}

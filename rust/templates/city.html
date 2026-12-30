@@ -4,8 +4,8 @@
 <section class="page-hero city-hero">
   <div class="wrap city-hero-grid">
     <div>
-      <p class="crumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="/jobs">Jobs</a> <span aria-hidden="true">/</span> {{ city.name }}</p>
-      <h1 class="page-title">Jobs in {{ city.name }}</h1>
+      <p class="crumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="/jobs">Jobs</a> <span aria-hidden="true">/</span> {% if active_track_name %}<a href="/jobs/jobs-in-{{ city.slug }}">{{ city.name }}</a> <span aria-hidden="true">/</span> {{ active_track_name }}{% else %}{{ city.name }}{% endif %}</p>
+      <h1 class="page-title">{{ h1 or ('Jobs in ' ~ city.name) }}</h1>
       <p class="page-lede">{{ city.blurb }}</p>
       <ul class="hero-facts hero-facts-tight" aria-label="{{ city.name }} in numbers">
         <li><strong>{{ total_here }}</strong><span>practice roles</span></li>
@@ -22,6 +22,16 @@
 
 <section class="sec sec-listing">
   <div class="wrap">
+    {% if tracks %}
+    <div class="facet" role="group" aria-label="Role categories in {{ city.name }}" style="margin-bottom:16px">
+      <span class="facet-label" aria-hidden="true">Categories</span>
+      <ul class="facet-list">
+        {% for t in tracks %}
+        <li><a class="facet-pill{% if active_track == t.slug %} is-on{% endif %}" href="{{ t.href }}">{{ t.name }} <span class="facet-n">{{ t.count }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
     {% include "partials/listing.html" %}
   </div>
 </section>

@@ -35,7 +35,7 @@ for (const f of await readdir(assets,{recursive:true})) {
   if (!/\.(css|js|webmanifest)$/.test(f)) continue;
   const path = join(assets,f);
   const content = await readFile(path,'utf8');
-  const scoped = content.replace(/(["'\x60(])\/(?=(?:assets|api|dashboard|twinny|signin|signup|live|jobs|onboarding|signout|resume-job-description-matcher|ats-resume-checker|jobs-matching-my-resume)(?=[/?#"'&\x60) ]|$))/g,'$1'+prefix+'/');
+  const scoped = content.replace(/(["'\x60(])\/(?=(?:assets|api|dashboard|twinny|signin|signup|live|jobs|onboarding|hire|creators|students|signout|resume-job-description-matcher|ats-resume-checker|jobs-matching-my-resume)(?=[/?#"'&\x60) ]|$))/g,'$1'+prefix+'/');
   const output = f === 'app.js' ? scoped.replace("var page = destination.value.split('?')[0];", "var page = '"+prefix+"' + destination.value.split('?')[0];") : scoped;
   await writeFile(path,output);
 }
@@ -65,6 +65,13 @@ await writeFile(join(out, 'manifest.webmanifest'), JSON.stringify(rawManifest, n
 const origin = 'https://saiganesh4444.github.io' + prefix;
 await writeFile(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
 const routes = ['/', '/live', '/jobs', '/twinny', '/students', '/hire', '/creators', '/ats-resume-checker', '/jobs-matching-my-resume', '/resume-job-description-matcher', '/about', '/contact', '/privacy', '/terms'];
+const cities = ['bengaluru', 'hyderabad', 'pune', 'mumbai', 'delhi-ncr', 'chennai'];
+const tracks = ['backend-engineering', 'frontend-ui', 'data-analytics', 'ai-ml', 'devops-cloud', 'security-sre', 'mobile-engineering', 'qa-testing', 'product-management', 'design-ux', 'systems-embedded', 'leadership'];
+for (const c of cities) {
+  routes.push(`/jobs/jobs-in-${c}`);
+  for (const t of tracks) routes.push(`/jobs/jobs-in-${c}/${t}`);
+}
+for (const t of tracks) routes.push(`/jobs/role/${t}`);
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${routes.map(r => `  <url><loc>${origin}${r}</loc></url>`).join('\n')}\n</urlset>\n`;
 await writeFile(join(out, 'sitemap.xml'), sitemap);
 // The review has one browser-local workspace. Keep shared adapters dormant.

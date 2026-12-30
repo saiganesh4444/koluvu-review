@@ -479,3 +479,49 @@ fn freshness_reason_distinguishes_fresh_active_and_stale_listings() {
         assert!(reasons.iter().any(|r| r.contains(expected)), "days={days}: {reasons:?}");
     }
 }
+
+#[test]
+fn ats_negated_clauses_do_not_leak_required_keyword() {
+    let jd = "Senior Frontend Engineer\nRequired skills: React, TypeScript, GraphQL\n5+ years experience. Java or Kotlin is not required.";
+    let ats = crate::ats::analyze(
+        "Senior Frontend Engineer\nReact TypeScript applications with Redux and Jest. B.Tech CS.",
+        jd,
+    );
+    assert!(
+        !ats.missing.iter().any(|k| k.eq_ignore_ascii_case("required") || k.eq_ignore_ascii_case("java") || k.eq_ignore_ascii_case("kotlin")),
+        "unexpected missing keywords: {:?}",
+        ats.missing
+    );
+}
+
+#[test]
+fn category_tracks_filter_city_listings() {
+    let data = crate::data::JobsData::load();
+    let tracks = data.track_views(Some("bengaluru"));
+    assert_eq!(tracks.len(), 12);
+    assert!(tracks.iter().any(|t| t["slug"] == "backend-engineering" && t["href"] == "/jobs/jobs-in-bengaluru/backend-engineering"));
+    let city = data.city("bengaluru").unwrap();
+    let mut f = crate::data::Filters::default();
+    f.track = "backend-engineering".into();
+    let listing = data.listing(Some(city), &f, &Default::default()).unwrap();
+    assert!(listing.total <= data.city_count("bengaluru"));
+}
+
+#[test]
+fn coach_chat_explains_technical_concepts_without_canned_role() {
+    let data = crate::data::JobsData::load();
+    let hooks = crate::studio::coach_chat_fallback(
+        &data,
+        "Explain React hooks",
+        "Frontend Developer at Chola Mobility",
+        "React",
+    );
+    assert!(hooks.contains("React hooks") && !hooks.contains("Chola Mobility"), "{hooks}");
+    let unknown = crate::studio::coach_chat_fallback(
+        &data,
+        "What is the capital of France?",
+        "Frontend Developer at Chola Mobility",
+        "React",
+    );
+    assert!(!unknown.contains("Chola Mobility"), "{unknown}");
+}

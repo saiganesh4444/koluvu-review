@@ -123,10 +123,110 @@ pub async fn jobs_hub(
     );
     c.insert("h1".into(), json!("Every open role, in one ledger."));
     c.insert("cities".into(), json!(st.data.city_views()));
+    c.insert("tracks".into(), json!(st.data.track_views(None)));
     c.insert("total_cities".into(), json!(st.data.cities.len()));
     c.insert("listing".into(), json!(listing));
     c.insert("body_class".into(), json!("page-jobs"));
     render(&st, "jobs_hub.html", &c)
+}
+
+pub async fn role_jobs(
+    State(st): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(track_slug): Path<String>,
+    Query(q): Query<BTreeMap<String, String>>,
+) -> Response {
+    let Some(tname) = track_name(&track_slug) else {
+        return not_found(
+            &st,
+            &headers,
+            "That role category was not found.",
+            "Browse all open roles or pick one of the categories below.",
+        );
+    };
+    let mut f = Filters::from_map(&q);
+    f.track = track_slug.clone();
+    if let Some(city) = st.data.city(&f.city) {
+        f.city = city.slug.clone();
+    } else {
+        f.city.clear();
+    }
+    let saved = current_user(&st, &headers)
+        .map(|u| u.flags())
+        .unwrap_or_default();
+    let listing = match st.data.listing(None, &f, &saved) {
+        Ok(l) => l,
+        Err(msg) => return not_found(&st, &headers, "That page is past the last role.", msg),
+    };
+    let path = format!("/jobs/role/{track_slug}");
+    let mut c = base_ctx(&st, &headers, &path);
+    c.insert(
+        "title".into(),
+        json!(format!("{tname} jobs in India — Koluvu Jobs")),
+    );
+    c.insert(
+        "description".into(),
+        json!(format!("Browse {} {tname} practice roles across 6 Indian cities with pay bands and skills.", listing.total)),
+    );
+    c.insert("h1".into(), json!(format!("{tname} roles in India.")));
+    c.insert("active_track".into(), json!(tname));
+    c.insert("cities".into(), json!(st.data.city_views()));
+    c.insert("tracks".into(), json!(st.data.track_views(None)));
+    c.insert("total_cities".into(), json!(st.data.cities.len()));
+    c.insert("listing".into(), json!(listing));
+    c.insert("body_class".into(), json!("page-jobs"));
+    render(&st, "jobs_hub.html", &c)
+}
+
+pub async fn city_role_jobs(
+    State(st): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path((city_param, track_slug)): Path<(String, String)>,
+    Query(q): Query<BTreeMap<String, String>>,
+) -> Response {
+    let raw = city_param.strip_prefix("jobs-in-").unwrap_or(&city_param);
+    let (Some(city), Some(tname)) = (st.data.city(raw), track_name(&track_slug)) else {
+        return not_found(
+            &st,
+            &headers,
+            "We could not find that city or role category.",
+            "Choose one of the six cities or browse all open roles.",
+        );
+    };
+    let wanted_city = format!("jobs-in-{}", city.slug);
+    if city_param != wanted_city {
+        return redirect(&format!("/jobs/{wanted_city}/{track_slug}"));
+    }
+    let mut f = Filters::from_map(&q);
+    f.city.clear();
+    f.track = track_slug.clone();
+    let saved = current_user(&st, &headers)
+        .map(|u| u.flags())
+        .unwrap_or_default();
+    let listing = match st.data.listing(Some(city), &f, &saved) {
+        Ok(l) => l,
+        Err(msg) => return not_found(&st, &headers, "That page is past the last role.", msg),
+    };
+    let path = format!("/jobs/{wanted_city}/{track_slug}");
+    let mut c = base_ctx(&st, &headers, &path);
+    c.insert(
+        "title".into(),
+        json!(format!("{tname} jobs in {} — {} open roles · Koluvu", city.name, listing.total)),
+    );
+    c.insert(
+        "description".into(),
+        json!(format!("{tname} roles in {}: pay in LPA, work mode, and core skills.", city.name)),
+    );
+    c.insert("city".into(), city_json(&st.data.city_views().into_iter().find(|v| v.slug == city.slug).unwrap()));
+    c.insert("total_here".into(), json!(st.data.city_count(&city.slug)));
+    c.insert("listing".into(), json!(listing));
+    c.insert("cities".into(), json!(st.data.city_views()));
+    c.insert("tracks".into(), json!(st.data.track_views(Some(&city.slug))));
+    c.insert("active_track".into(), json!(track_slug));
+    c.insert("active_track_name".into(), json!(tname));
+    c.insert("h1".into(), json!(format!("{tname} jobs in {}", city.name)));
+    c.insert("body_class".into(), json!("page-city"));
+    render(&st, "city.html", &c)
 }
 
 pub async fn city_jobs(
@@ -211,6 +311,7 @@ pub async fn city_jobs(
     c.insert("total_here".into(), json!(total_here));
     c.insert("listing".into(), json!(listing));
     c.insert("cities".into(), json!(st.data.city_views()));
+    c.insert("tracks".into(), json!(st.data.track_views(Some(&city.slug))));
     c.insert("h1".into(), json!(format!("Jobs in {}", city.name)));
     c.insert("body_class".into(), json!("page-city"));
     render(&st, "city.html", &c)

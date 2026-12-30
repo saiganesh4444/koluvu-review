@@ -61,6 +61,30 @@ for (const form of document.querySelectorAll('.kv-draft form')) {
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     }
   };
+  for (const fieldBtn of form.querySelectorAll('[data-copy-field]')) {
+    fieldBtn.onclick = async () => {
+      const txt = form.elements[fieldBtn.dataset.copyField]?.value?.trim() || '';
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        const prev = fieldBtn.textContent;
+        fieldBtn.textContent = 'Copied ✓';
+        setTimeout(() => { fieldBtn.textContent = prev; }, 1400);
+      } catch {}
+    };
+  }
+  const printBtn = form.querySelector('[data-print-resume]');
+  if (printBtn) printBtn.onclick = () => {
+    const resumeText = form.elements.resume_text?.value?.trim() || '';
+    const title = form.closest('details')?.querySelector('summary')?.textContent?.trim() || 'Tailored Resume';
+    const w = window.open('', '_blank', 'width=820,height=900');
+    if (!w) return;
+    const esc = (s) => s.replace(/[&<>]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    w.document.write('<!doctype html><title>' + esc(title) + '</title><style>body{font-family:system-ui,-apple-system,sans-serif;max-width:740px;margin:36px auto;line-height:1.5;color:#111;white-space:pre-wrap;font-size:14px}h1{font-size:18px;margin-bottom:16px}@media print{body{margin:16mm}}</style><h1>' + esc(title) + '</h1><div>' + esc(resumeText) + '</div>');
+    w.document.close();
+    w.focus();
+    w.print();
+  };
   form.onsubmit = async (e) => {
     e.preventDefault();
     if (busy || !e.submitter) return;

@@ -89,16 +89,19 @@ export function conversations({ root, make, submit, inspect, learn }) {
           'title',
           'company',
           'summary',
+          'hiring_context',
           'required',
           'strict',
           'preferred',
           'location',
           'pay',
+          'flexibility',
           'start',
           'questions',
         ]
       : ['title', 'problem', 'work', 'result', 'trade'];
     let hints = {},
+      pastedJd = '',
       custom = '',
       version = 0;
     const values = () => Object.fromEntries(responses.map((s, i) => [keys[i], s]));
@@ -110,7 +113,7 @@ export function conversations({ root, make, submit, inspect, learn }) {
       const skill = v.required?.split(',')[0];
       const prompts = scout
         ? {
-            title: 'Who are you looking to hire? Start with a job title.',
+            title: 'Who are you looking to hire? Enter a job title (or paste a full job description to auto-extract details).',
             company: 'Which company is hiring for the ' + name + ' role?',
             summary:
               'What should your ' +
@@ -118,6 +121,8 @@ export function conversations({ root, make, submit, inspect, learn }) {
               ' achieve in the first 90 days at ' +
               v.company +
               '? Describe the team and work or paste the job description.',
+            hiring_context:
+              'Is this a new role or a replacement? What went wrong last time (if anything), and what would make you say “hire” after the first call?',
             required:
               'Which skills are essential? I’ve suggested skills I found in the brief. Edit them as a comma-separated list.',
             strict:
@@ -128,6 +133,8 @@ export function conversations({ root, make, submit, inspect, learn }) {
               'What would be useful but optional? Separate skills with commas or skip this step.',
             location: 'Where will the team work? Include the city or remote arrangement.',
             pay: 'What compensation range can you offer for the ' + name + ' role?',
+            flexibility:
+              'Would you stretch the pay band for an exceptional candidate, or buy out a 60–90 day notice period?',
             start: 'How soon would you like someone to join?',
             questions:
               'How should I check for experience with ' +
@@ -188,16 +195,18 @@ export function conversations({ root, make, submit, inspect, learn }) {
           }
           log.append(box);
         }
-        input.required = !['trade', 'strict', 'preferred', 'questions'].includes(key);
+        input.required = !['trade', 'strict', 'preferred', 'questions', 'hiring_context', 'flexibility'].includes(key);
         input.minLength = key === 'summary' ? 15 : input.required ? 2 : 0;
         input.maxLength = scout
-          ? { summary: 3000, required: 560, preferred: 450, questions: 1500, strict: 560 }[key] || 110
+          ? { summary: 3000, hiring_context: 600, flexibility: 400, required: 560, preferred: 450, questions: 1500, strict: 560 }[key] || 110
           : key === 'title'
             ? 110
             : 290;
+        if (scout && key === 'title') input.maxLength = 3000;
         input.value =
           prefill ??
           ({
+            summary: pastedJd || undefined,
             required: hints.required?.slice(0, 10).join(', '),
             preferred: hints.preferred
               ?.filter(
@@ -228,7 +237,18 @@ export function conversations({ root, make, submit, inspect, learn }) {
           final.append(
             make('p', 'Check the role, skills and questions in the form below. Nothing has been sent.'),
           );
-          for (const [k, value] of Object.entries(v)) editor.elements.namedItem(k).value = value;
+          const mergedSummary = [
+            v.summary,
+            v.hiring_context ? 'Hiring context: ' + v.hiring_context : '',
+            v.flexibility ? 'Band & notice flexibility: ' + v.flexibility : '',
+          ]
+            .filter(Boolean)
+            .join('\n\n')
+            .slice(0, 3000);
+          for (const [k, value] of Object.entries({ ...v, summary: mergedSummary })) {
+            const el = editor.elements.namedItem(k);
+            if (el) el.value = value;
+          }
           review.onclick = () => {
             editor.scrollIntoView({ block: 'start' });
             editor.elements.namedItem('title').focus({ preventScroll: true });
@@ -378,12 +398,17 @@ export function conversations({ root, make, submit, inspect, learn }) {
       e.preventDefault();
       stopMic?.(true);
       stopSpeaking();
-      const key = keys[responses.length],
-        value = input.value.trim();
+      const key = keys[responses.length];
+      let value = input.value.trim();
       if (!key || next.disabled) return;
       if (input.required && value.length < input.minLength) {
         status.textContent = 'Please add more detail.';
         return;
+      }
+      if (scout && key === 'title' && (value.includes('\n') || value.length > 120)) {
+        pastedJd = value.slice(0, 3000);
+        const firstLine = value.split('\n')[0].trim().slice(0, 100);
+        value = firstLine || 'Open Role';
       }
       if (key === 'summary' || key === 'required') {
         next.disabled = true;
@@ -425,6 +450,7 @@ export function conversations({ root, make, submit, inspect, learn }) {
       transcript.length = 0;
       custom = '';
       hints = {};
+      pastedJd = '';
       render();
     };
     render(undefined, false);

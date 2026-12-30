@@ -147,6 +147,8 @@ fn routes() -> Router<Arc<state::AppState>> {
         .route("/api/speak", post(narration::speak))
         .route("/api/listen", post(services::listen))
         .route("/jobs", get(public::jobs_hub))
+        .route("/jobs/role/{track}", get(public::role_jobs))
+        .route("/jobs/{city}/{track}", get(public::city_role_jobs))
         .route("/jobs/{city}", get(public::city_jobs))
         .route("/jobs/view/{tail}", get(public::job_detail))
         .route("/ats-resume-checker", get(pages::tool_ats))

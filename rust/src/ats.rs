@@ -367,7 +367,32 @@ const EXTRA_STOP: &[&str] = &[
     "weeks",
     "month",
     "months",
+    "required",
+    "optional",
+    "mandatory",
+    "essential",
+    "minimum",
+    "basic",
+    "needed",
 ];
+
+fn strip_negated_clauses(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for clause in text.split(['.', ';', '\n']) {
+        let low = clause.to_lowercase();
+        let neg = low.contains("not required")
+            || low.contains("not needed")
+            || low.contains("not mandatory")
+            || low.contains("not necessary")
+            || low.contains("no longer required")
+            || low.contains("optional");
+        if !neg && !clause.trim().is_empty() {
+            out.push_str(clause);
+            out.push('\n');
+        }
+    }
+    out
+}
 
 fn bump(score: &mut Vec<(String, usize)>, order: &mut Vec<String>, t: &str, w: usize) {
     if !order.iter().any(|x| x == t) {
@@ -383,6 +408,8 @@ fn bump(score: &mut Vec<(String, usize)>, order: &mut Vec<String>, t: &str, w: u
 /// Extract the most useful keywords from a job description.
 /// Words listed under a heading such as "Skills" or "Requirements" weigh more than prose.
 pub fn extract_keywords(jd: &str) -> Vec<String> {
+    let cleaned_jd = strip_negated_clauses(jd);
+    let jd = cleaned_jd.as_str();
     let lower = jd.to_lowercase();
     let mut score: Vec<(String, usize)> = Vec::new();
     let mut order: Vec<String> = Vec::new();

@@ -259,7 +259,82 @@ pub async fn coach(
         if text.chars().count() > 300 {
             return StatusCode::BAD_REQUEST.into_response();
         }
-        return Json(crate::dialogue::reply(&st, &u, text, &r.previous).await).into_response();
+        let reply = crate::dialogue::reply(&st, &u, text, &r.previous).await;
+        if reply.missing {
+            let mut db = st.db.lock().unwrap();
+            if let Some(owner) = db.users.get_mut(&u.id) {
+                for gap in crate::dialogue::unanswered(owner, text, &r.previous) {
+                    crate::twin::queue(owner, &gap, "Twinny test");
+                }
+            }
+        }
+        return Json(reply).into_response();
+    }
+    if r.mode == "chat" {
+        let low = text.to_lowercase();
+        if let Some(ref u) = user {
+            let personal_q = (low.starts_with("my ")
+                || low.contains(" my ")
+                || low.contains(" have i ")
+                || low.contains(" did i ")
+                || low.contains("about me")
+                || low.contains("who am i"))
+                && crate::twin::any(
+                    &low,
+                    &[
+                        "twinny",
+                        "profile",
+                        "skill",
+                        "skills",
+                        "notice",
+                        "project",
+                        "projects",
+                        "salary",
+                        "pay",
+                        "experience",
+                        "work",
+                        "built",
+                        "strength",
+                        "strengths",
+                        "city",
+                        "cities",
+                        "location",
+                        "summary",
+                        "me",
+                        "i",
+                    ],
+                );
+            if personal_q {
+                let rep = crate::dialogue::reply(&st, u, text, &r.previous).await;
+                if !rep.missing {
+                    return Json(json!({
+                        "ai": false,
+                        "personal": true,
+                        "source": rep.source,
+                        "missing": false,
+                        "answer": rep.answer
+                    }))
+                    .into_response();
+                }
+                {
+                    let mut db = st.db.lock().unwrap();
+                    if let Some(owner) = db.users.get_mut(&u.id) {
+                        for gap in crate::dialogue::unanswered(owner, text, &r.previous) {
+                            crate::twin::queue(owner, &gap, "Ask Twinny");
+                        }
+                    }
+                }
+                return Json(json!({
+                    "ai": false,
+                    "personal": true,
+                    "source": "Needs my input",
+                    "missing": true,
+                    "teach": text,
+                    "answer": format!("{} Teach Twinny that detail so recruiters get an answer backed by your work.", rep.answer)
+                }))
+                .into_response();
+            }
+        }
     }
     let Some(job) = st.data.job(r.role).or_else(|| st.data.jobs.first()) else {
         return StatusCode::NOT_FOUND.into_response();
@@ -305,27 +380,7 @@ pub async fn coach(
     result["answer"]=json!(ai.unwrap_or_else(||match r.mode.as_str(){
  "interview"=>format!("{} {}",eval.tips.first().map(String::as_str).unwrap_or("You covered all five checks."),eval.follow),
  "resume"=>"I prioritised existing bullets that mention the role’s requirements. Review the gaps below and add only work you can substantiate.".to_owned(),
- _=>{
-     let low = text.to_lowercase();
-     if crate::twin::pay(&low) {
-         "Check typical pay bands in the Salary tab (fixed pay, variable bonus, and benefits split). Compare against the employer’s band and ask for the written breakdown before quoting a floor.".to_owned()
-     } else if crate::twin::notice(&low) {
-         "Share your exact notice window or earliest start date clearly, and set it in your Twinny preferences so Scout only surfaces roles whose timeline matches.".to_owned()
-     } else if crate::twin::any(&low, &["resume", "résumé", "cv", "ats"]) {
-         "Run your résumé against the job description in the Résumé optimiser or ATS checker. Move your strongest measurable bullets to the top and close real keyword gaps only where your experience supports them.".to_owned()
-     } else if crate::twin::any(&low, &["privacy", "recruiter", "hide", "secret", "block"]) {
-         "Open Teach Twinny → Preferences to review every privacy rule, see which topics are enforced, and preview public answers before sharing.".to_owned()
-     } else if crate::twin::any(&low, &["plan", "roadmap", "week", "prepare", "prep"]) {
-         format!("Use the 4-week plan tab for {title}: week 1 covers core gaps in {skill}, week 2 builds a proof project, week 3 runs STAR mock answers, and week 4 targets live applications.")
-     } else if let Some(role_match) = st.data.jobs.iter().find(|j| {
-         let jt = j.title.to_lowercase();
-         low.contains(&jt) || (!jt.is_empty() && jt.split_whitespace().filter(|w| w.len() > 3).all(|w| low.contains(w)))
-     }) {
-         format!("We have a practice listing for {} at {} ({}, ₹{}–{} LPA). Open it to compare required skills ({}) or launch a role-specific mock interview.", role_match.title, role_match.company, st.data.city_name(&role_match.city), role_match.min_lpa, role_match.max_lpa, role_match.skills.iter().take(4).cloned().collect::<Vec<_>>().join(", "))
-     } else {
-         format!("For {title}, start with a concrete example using {skill}: describe the situation, what you personally changed, and the measurable result. Try the Interview coach tab for a role-specific drill, or ask about salary, résumé fit, privacy, or live jobs.")
-     }
- }
+ _=> coach_chat_fallback(&st.data, text, &title, skill)
  }));
     if r.mode == "resume" {
         result["draft"] = json!(tailor(text, &skills));
@@ -348,6 +403,83 @@ fn supported_terms(excerpt: &str, skills: &[String]) -> String {
 }
 fn clip(s: &str, n: usize) -> String {
     s.chars().take(n).collect()
+}
+
+pub(crate) fn coach_chat_fallback(data: &crate::data::JobsData, text: &str, title: &str, skill: &str) -> String {
+    let low = text.to_lowercase();
+    if crate::twin::pay(&low) {
+        return "Check typical pay bands in the Salary tab (fixed pay, variable bonus, and benefits split). Compare against the employer’s band and ask for the written breakdown before quoting a floor.".into();
+    }
+    if crate::twin::notice(&low) {
+        return "Share your exact notice window or earliest start date clearly, and set it in your Twinny preferences so Scout only surfaces roles whose timeline matches.".into();
+    }
+    if crate::twin::any(&low, &["resume", "résumé", "cv", "ats"]) {
+        return "Run your résumé against the job description in the Résumé matcher or ATS checker. Move measurable bullets to the top and close real keyword gaps only where your experience supports them.".into();
+    }
+    if crate::twin::any(&low, &["privacy", "recruiter", "hide", "secret", "block"]) {
+        return "Open Teach Twinny → Preferences to review every privacy rule, see which topics are enforced, and preview public answers before sharing.".into();
+    }
+    if crate::twin::any(&low, &["scout", "shortlist", "employer brief"]) {
+        return "Employers build a role brief with Scout (essential, non-negotiable, and nice-to-have skills). Scout screens opted-in Twinnys on evidence and shares up to five matches only after each candidate approves.".into();
+    }
+    if crate::twin::any(&low, &["onboarding", "voice interview", "set up twinny", "how does twinny"]) {
+        return "Open Voice & text onboarding (/onboarding) to answer six guided prompts by mic or typing. Twinny turns your answers, résumé dates, and project stories into structured evidence.".into();
+    }
+    for (terms, tip) in [
+        (&["react hook", "hooks", "useeffect", "usestate", "usememo", "react"][..],
+         "For React hooks interviews, explain rule-of-hooks call order, why state/effect dependencies prevent stale closures, and share a concrete render or API-deduplication metric you improved with custom hooks or useMemo/useEffect cleanup."),
+        (&["graphql", "rest api", "rest vs"][..],
+         "When comparing REST vs GraphQL, tie your choice to payload shape and caching: REST shines with HTTP caching and simple resource boundaries; GraphQL cuts over-fetching across complex UI screens at the cost of query complexity limits."),
+        (&["sql", "postgres", "postgresql", "index", "query", "database"][..],
+         "For SQL/Postgres questions, walk through EXPLAIN ANALYZE, composite index column order, avoiding N+1 queries, and how moving read load or adding targeted indexes reduced p95 latency."),
+        (&["redis", "cache", "caching"][..],
+         "When discussing Redis/caching, explain TTL/invalidation strategy, cache-aside vs write-through, and how you prevented thundering herds or stale reads in production."),
+        (&["rust", "ownership", "borrow", "lifetime", "async"][..],
+         "Highlight ownership/borrowing guarantees against data races, zero-cost abstractions, and backpressure/error handling with Result rather than panicking in hot services."),
+        (&["golang", "goroutine", "go channel", "go concurrency"][..],
+         "Explain worker pools, context cancellation, bounded channels, and how profiling (pprof) prevented goroutine leaks or tail-latency spikes."),
+        (&["docker", "kubernetes", "ci/cd", "devops", "deployment"][..],
+         "Focus on immutable container builds, health/readiness probes, zero-downtime rollouts, and how fast rollback/observability shortened recovery time."),
+        (&["system design", "scalab", "distributed", "microservice", "latency"][..],
+         "Structure system design answers around traffic estimates, data model/partitioning, bottleneck isolation (queues/caches/read replicas), and clear failure-mode trade-offs."),
+        (&["typescript", "generics", "type safety"][..],
+         "Explain discriminated unions, strict null checks, and typed API boundaries that caught runtime bugs before deploy."),
+        (&["star method", "behavioral", "behavioural"][..],
+         "Keep STAR answers concise: 1 sentence on Situation/Task, 2–3 specific Actions you personally owned, and 1 verifiable Result with a before-and-after number."),
+    ] {
+        if terms.iter().any(|t| low.contains(t)) {
+            return (*tip).into();
+        }
+    }
+    if crate::twin::any(&low, &["plan", "roadmap", "week", "prepare", "prep"]) {
+        return format!("Use the 4-week plan tab for {title}: week 1 covers core gaps in {skill}, week 2 builds a proof project, week 3 runs STAR mock answers, and week 4 targets live applications.");
+    }
+    if let Some(role_match) = data.jobs.iter().find(|j| {
+        let jt = j.title.to_lowercase();
+        low.contains(&jt)
+            || (!jt.is_empty()
+                && jt
+                    .split_whitespace()
+                    .filter(|w| w.len() > 3)
+                    .all(|w| low.contains(w)))
+    }) {
+        return format!(
+            "We have a practice listing for {} at {} ({}, ₹{}–{} LPA). Open it to compare required skills ({}) or launch a role-specific mock interview.",
+            role_match.title,
+            role_match.company,
+            data.city_name(&role_match.city),
+            role_match.min_lpa,
+            role_match.max_lpa,
+            role_match
+                .skills
+                .iter()
+                .take(4)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+    }
+    "Ask about a job title, technical concept (such as React hooks, SQL indexing, or system design), salary range, résumé fit, Scout screening, or open Interview coach to practise with scored feedback.".into()
 }
 #[cfg(test)]
 mod tests {

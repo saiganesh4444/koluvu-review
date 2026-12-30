@@ -460,16 +460,24 @@ async function ask(text) {
         ...roleData(role),
       });
       answer = clean(res.answer);
-      source = res.ai ? 'AI coach' : 'Guided tip';
-      [href, label] = /résumé|resume|cv\b/i.test(text)
-        ? ['/twinny?mode=resume', 'Optimise résumé']
-        : /salary|ctc|pay|compensation|lpa/i.test(text)
-          ? ['/twinny?mode=salary', 'Estimate salary']
-          : /privacy|recruiter|hide|block/i.test(text)
-            ? ['/dashboard/twinny#preferences', 'Privacy settings']
-            : /interview|practise/i.test(text)
-              ? ['/twinny?mode=interview', 'Interview coach']
-              : ['/twinny?mode=plan', 'My plan'];
+      source = res.source || (res.ai ? 'AI coach' : 'Twinny');
+      [href, label] = res.teach
+        ? ['/dashboard/twinny?teach=' + encodeURIComponent(text) + '#manual', 'Teach Twinny this']
+        : /\bscout\b|shortlist|brief/i.test(text)
+          ? ['/hire', 'How Scout works']
+          : /voice|onboard|set ?up/i.test(text)
+            ? ['/onboarding', 'Open voice onboarding']
+            : /résumé|resume|cv\b|ats/i.test(text)
+              ? ['/resume-job-description-matcher', 'Match résumé to JD']
+              : /salary|ctc|pay|compensation|lpa/i.test(text)
+                ? ['/twinny?mode=salary', 'Estimate salary']
+                : /privacy|recruiter|hide|block/i.test(text)
+                  ? ['/dashboard/twinny#preferences', 'Privacy settings']
+                  : /my (?:twinny|skills?|projects?|experience|notice|profile|cities|location|strengths)|who am i|what have i/i.test(text)
+                    ? ['/dashboard/twinny', 'Open Teach Twinny']
+                    : /interview|practise|hooks|graphql|rest|sql|postgres|redis|rust|\bgo\b|goroutine|docker|kubernetes|system design|typescript|star method/i.test(text)
+                      ? ['/twinny?mode=interview', 'Interview coach']
+                      : ['', ''];
     }
     if (id !== threadId) return;
     past = (text + '\n' + answer).slice(-600);

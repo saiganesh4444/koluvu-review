@@ -118,6 +118,10 @@
     {% else %}<div class="tw-empty">No introductions yet. {% if memory.enabled %}New role invitations will appear here when an employer runs Scout.{% else %}Opt in above to be considered for roles.{% endif %}</div>{% endfor %}
     <h2>Keep your Twinny current</h2>
     <p id="refresh-availability" data-stamp="{{memory.prefs.checked}}"></p>
+    <div class="tw-info">
+      <strong>Continuous learning &amp; voice pattern</strong>
+      <p>Writing pattern: <b>{{ style_hint or 'Collecting from your approved project stories' }}</b> · {{ memory.facts|length }} approved facts · {{ memory.questions|length }} unanswered gaps. <a class="text-link" href="#preferences">Tune phrasing &amp; tone</a></p>
+    </div>
 
     {% for q in prompts %}<button class="tw-prompt" data-suggest="{{q}}">{{q}} ↗</button>{% endfor %}
     <h2>Questions for you</h2>
@@ -135,6 +139,7 @@
   <section id="memory" data-pane hidden>
 {% if reviews %}<div class="tw-info"><strong>Check your saved information</strong>{% for r in reviews %}<p>{{r}}</p>{% endfor %}</div>{% endif %}
     <h2>What I know</h2>
+    <div class="tw-info"><strong>Voice &amp; style learned so far:</strong> {{ style_hint or 'Add 2+ project stories so Twinny adapts automatically' }} · {{ memory.facts|length }} approved facts · {{ memory.questions|length }} open gaps. <a class="text-link" href="#preferences">Preferences</a></div>
     <p>I use your approved facts below alongside your <a class="text-link" href="/dashboard/profile">profile, skills and completed stories</a>. Private interview practice stays separate. Corrections may require fresh approval for an introduction.</p>
     {% if profile.skills %}<p class="tw-skills">{{profile.skills|join(' · ')}}</p>{% endif %}
     {% for f in memory.facts|reverse %}

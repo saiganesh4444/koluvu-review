@@ -2,14 +2,24 @@
 {% block content %}
 <section class="page-hero">
   <div class="wrap">
-    <p class="crumb"><a href="/">Home</a> <span aria-hidden="true">/</span> Jobs</p>
-    <h1 class="page-title">Find your next role.</h1>
+    <p class="crumb"><a href="/">Home</a> <span aria-hidden="true">/</span> {% if active_track %}<a href="/jobs">Jobs</a> <span aria-hidden="true">/</span> {{ active_track }}{% else %}Jobs{% endif %}</p>
+    <h1 class="page-title">{{ h1 or 'Find your next role.' }}</h1>
     <p class="page-lede">Explore {{ listing.total_all }} sample roles across {{ total_cities }} cities for interview practice.</p><a href="/live" class="btn btn-ink">See live employer openings ↗</a>
   </div>
 </section>
 
 <section class="sec sec-listing">
   <div class="wrap">
+    {% if tracks %}
+    <div class="facet" role="group" aria-label="Role categories" style="margin-bottom:16px">
+      <span class="facet-label" aria-hidden="true">Categories</span>
+      <ul class="facet-list">
+        {% for t in tracks %}
+        <li><a class="facet-pill{% if active_track == t.name %} is-on{% endif %}" href="{{ t.href }}">{{ t.name }} <span class="facet-n">{{ t.count }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
     {% include "partials/listing.html" %}
   </div>
 </section>

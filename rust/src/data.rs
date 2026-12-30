@@ -258,10 +258,30 @@ pub struct Listing {
     pub page_size: usize,
 }
 
+pub const TRACKS: &[(&str, &str, &[&str])] = &[
+    ("backend-engineering", "Backend Engineering", &["backend", "api", "go", "rust", "java", "distributed", "microservices", "node", "postgres", "kafka"]),
+    ("frontend-ui", "Frontend & React", &["frontend", "react", "typescript", "javascript", "ui", "css", "accessibility", "next.js"]),
+    ("data-analytics", "Data & Analytics", &["data", "analytics", "sql", "bi", "etl", "warehouse", "spark", "pandas"]),
+    ("ai-ml", "AI & Machine Learning", &["ai", "ml", "machine learning", "llm", "pytorch", "nlp", "model", "genai"]),
+    ("devops-cloud", "DevOps & Cloud", &["devops", "cloud", "aws", "gcp", "kubernetes", "docker", "terraform", "ci/cd"]),
+    ("security-sre", "Security & SRE", &["security", "sre", "reliability", "incident", "linux", "monitoring", "compliance"]),
+    ("mobile-engineering", "Mobile Engineering", &["mobile", "android", "ios", "react native", "kotlin", "swift", "flutter"]),
+    ("qa-testing", "QA & Testing", &["qa", "testing", "automation", "playwright", "selenium", "quality"]),
+    ("product-management", "Product Management", &["product manager", "product", "roadmap", "stakeholder", "discovery"]),
+    ("design-ux", "Design & UX", &["designer", "ux", "ui", "figma", "design system", "research"]),
+    ("systems-embedded", "Embedded & Systems", &["embedded", "firmware", "c++", "linux", "hardware", "kernel"]),
+    ("leadership", "Technical Leadership", &["lead", "principal", "staff", "architect", "manager", "director"]),
+];
+
+pub fn track_name(slug: &str) -> Option<&'static str> {
+    TRACKS.iter().find(|(s, _, _)| *s == slug).map(|(_, n, _)| *n)
+}
+
 #[derive(Clone, Debug)]
 pub struct Filters {
     pub q: String,
     pub city: String,
+    pub track: String,
     pub mode: String,
     pub exp: String,
     pub company: String,
@@ -276,6 +296,7 @@ impl Default for Filters {
         Filters {
             q: String::new(),
             city: String::new(),
+            track: String::new(),
             mode: String::new(),
             exp: String::new(),
             company: String::new(),
@@ -293,6 +314,7 @@ impl Filters {
         Filters {
             q: get("q").chars().take(80).collect(),
             city: get("city").to_ascii_lowercase(),
+            track: String::new(),
             mode: get("mode").to_ascii_lowercase(),
             exp: get("exp").to_ascii_lowercase(),
             company: get("company"),
@@ -552,6 +574,41 @@ impl JobsData {
             .all(|t| hay.contains(&t.to_lowercase()))
     }
 
+    pub fn track_views(&self, city_slug: Option<&str>) -> Vec<serde_json::Value> {
+        use serde_json::json;
+        TRACKS
+            .iter()
+            .map(|(slug, name, _)| {
+                let count = self
+                    .jobs
+                    .iter()
+                    .filter(|j| city_slug.is_none_or(|c| j.city == c) && self.matches_track(j, slug))
+                    .count();
+                let href = match city_slug {
+                    Some(c) => format!("/jobs/jobs-in-{c}/{slug}"),
+                    None => format!("/jobs/role/{slug}"),
+                };
+                json!({"slug": slug, "name": name, "count": count, "href": href})
+            })
+            .collect()
+    }
+
+    fn matches_track(&self, job: &Job, track: &str) -> bool {
+        if track.is_empty() {
+            return true;
+        }
+        let Some((_, _, terms)) = TRACKS.iter().find(|(s, _, _)| *s == track) else {
+            return false;
+        };
+        let hay = format!(
+            "{} {} {}",
+            job.title.to_lowercase(),
+            job.skills.join(" ").to_lowercase(),
+            job.summary.to_lowercase()
+        );
+        terms.iter().any(|t| crate::ats::contains_keyword(&hay, t))
+    }
+
     /// Build a listing for a city (city = Some) or the whole country (city = None).
     /// Returns Err(()) when the requested page is out of range or not a number.
     pub fn listing(
@@ -560,9 +617,11 @@ impl JobsData {
         f: &Filters,
         saved: &std::collections::HashMap<u32, JobFlags>,
     ) -> Result<Listing, &'static str> {
-        let base = match city {
-            Some(c) => format!("/jobs/jobs-in-{}", c.slug),
-            None => "/jobs".to_string(),
+        let base = match (city, f.track.is_empty()) {
+            (Some(c), false) => format!("/jobs/jobs-in-{}/{}", c.slug, f.track),
+            (Some(c), true) => format!("/jobs/jobs-in-{}", c.slug),
+            (None, false) => format!("/jobs/role/{}", f.track),
+            (None, true) => "/jobs".to_string(),
         };
         let pool: Vec<&Job> = match city {
             Some(c) => self.jobs_in_city(&c.slug),
@@ -586,7 +645,8 @@ impl JobsData {
             .iter()
             .copied()
             .filter(|j| {
-                self.matches_query(j, &f.q)
+                self.matches_track(j, &f.track)
+                    && self.matches_query(j, &f.q)
                     && mode_ok(j)
                     && exp_ok(j)
                     && company_ok(j)
@@ -657,7 +717,7 @@ impl JobsData {
         let qset: Vec<&Job> = pool
             .iter()
             .copied()
-            .filter(|j| self.matches_query(j, &f.q))
+            .filter(|j| self.matches_track(j, &f.track) && self.matches_query(j, &f.q))
             .collect();
         let mut facets: Vec<FacetGroup> = Vec::new();
 
@@ -860,6 +920,7 @@ impl JobsData {
         };
 
         let has_filters = !f.q.is_empty()
+            || !f.track.is_empty()
             || !f.mode.is_empty()
             || !f.exp.is_empty()
             || !f.company.is_empty()

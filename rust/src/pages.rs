@@ -775,6 +775,12 @@ pub async fn sitemap(State(st): State<Arc<AppState>>) -> Response {
     ];
     for c in &st.data.cities {
         urls.push((format!("/jobs/jobs-in-{}", c.slug), "daily", "0.9"));
+        for (t_slug, _, _) in TRACKS {
+            urls.push((format!("/jobs/jobs-in-{}/{}", c.slug, t_slug), "daily", "0.8"));
+        }
+    }
+    for (t_slug, _, _) in TRACKS {
+        urls.push((format!("/jobs/role/{}", t_slug), "daily", "0.8"));
     }
     for j in &st.data.jobs {
         urls.push((st.data.job_href(j), "weekly", "0.8"));
