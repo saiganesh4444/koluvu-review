@@ -61,10 +61,19 @@ button.onclick = async () => {
       for (const [k, label] of [
         ['matched', 'Found'],
         ['missing', 'Required skills to check'],
+        ['preferred_matched', 'Nice-to-have found'],
+        ['preferred_missing', 'Nice-to-have to check'],
         ['excluded', 'Excluded / not required'],
         ['keywords', 'Missing job terms'],
       ])
         if (data[k]?.length) output.append(create('p', label + ' · ' + data[k].join(', ')));
+      if (data.recommendations?.length) {
+        output.append(create('h4', 'Ranked fixes to raise your fit'));
+        const list = create('ol');
+        list.className = 'fix-list';
+        for (const tip of data.recommendations) list.append(create('li', tip));
+        output.append(list);
+      }
       if (data.jd_text && (data.jd_matched?.length || data.jd_missing?.length)) {
         const heading = create('h4', 'Highlighted job description');
         const box = create('pre', '');

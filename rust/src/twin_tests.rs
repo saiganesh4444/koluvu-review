@@ -339,3 +339,143 @@ fn smart_followup_adapts_to_gaps_and_scout_context() {
     );
     assert!(q_scout.contains("Python") && q_scout.ends_with('?'), "{q_scout}");
 }
+
+#[test]
+fn matcher_preview_returns_preferred_tiers_and_ranked_recommendations() {
+    let resume = "Senior Backend Engineer | Bengaluru\nEXPERIENCE\nBackend Engineer | FinPay | Jan 2021 - Present\nBuilt Go, PostgreSQL APIs and Redis caches. Mentored engineers. B.Tech Computer Science.";
+    let jd = "Principal Backend Engineer\nRequired skills: Go, PostgreSQL, Kubernetes\nPreferred: Redis, Kafka\n5+ years experience. Java is not required.";
+    let out = crate::ranking::preview_for_test(resume, jd);
+    assert!(out["preferred_matched"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|v| v == "Redis"), "{out}");
+    assert!(out["preferred_missing"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|v| v == "Kafka"), "{out}");
+    assert!(out["excluded"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|v| v == "Java"), "{out}");
+    let recs = out["recommendations"].as_array().unwrap();
+    assert!(!recs.is_empty(), "{out}");
+    assert!(recs[0].as_str().unwrap().contains("Kubernetes"), "{recs:?}");
+}
+
+#[test]
+fn first_person_polish_rewrites_third_person_bullets() {
+    assert_eq!(
+        crate::dialogue::first_person_polish("Built payment pipelines in Go."),
+        "I built payment pipelines in Go."
+    );
+    assert_eq!(
+        crate::dialogue::first_person_polish(
+            "On my project “Go payment pipelines” — Built payment pipelines in Go."
+        ),
+        "On my project “Go payment pipelines” — I built payment pipelines in Go."
+    );
+    assert_eq!(
+        crate::dialogue::first_person_polish("Designed distributed caches."),
+        "I designed distributed caches."
+    );
+    assert_eq!(
+        crate::dialogue::first_person_polish("I already speak in first person."),
+        "I already speak in first person."
+    );
+}
+
+#[test]
+fn plain_extracts_meta_description_fallback_when_body_sparse() {
+    let spa = r#"<html><head><title>Asha — Systems Portfolio</title><meta property="og:description" content="Principal Go and Rust infrastructure engineer building low-latency payments systems in Bengaluru."></head><body><div id="root"></div></body></html>"#;
+    let text = knowledge::plain(spa);
+    assert!(text.contains("Asha — Systems Portfolio"), "{text}");
+    assert!(
+        text.contains("Principal Go and Rust infrastructure engineer"),
+        "{text}"
+    );
+}
+
+#[test]
+fn scout_shortlist_surfaces_constraints_and_aggregate_rejections() {
+    let mut c1 = crate::store::User::default();
+    c1.id = 1;
+    c1.name = "Junior Dev".into();
+    c1.email = "junior@example.test".into();
+    c1.twin.enabled = true;
+    c1.tw.share_experience = true;
+    c1.tw.skills = vec!["React".into()];
+    c1.twin.facts.push(crate::twin::Fact {
+        id: 1,
+        prompt: "Intern".into(),
+        text: "I have six months of experience building React dashboards as an intern.".into(),
+        kind: "Experience".into(),
+    });
+
+    let mut c2 = crate::store::User::default();
+    c2.id = 2;
+    c2.name = "Senior Lead".into();
+    c2.email = "lead@example.test".into();
+    c2.twin.enabled = true;
+    c2.tw.share_experience = true;
+    c2.tw.skills = vec!["React".into()];
+    c2.twin.facts.push(crate::twin::Fact {
+        id: 1,
+        prompt: "Role".into(),
+        text: "I led a team of 8 developers building React web applications for 6 years in production.".into(),
+        kind: "Experience".into(),
+    });
+
+    let details: crate::scout::Details = serde_json::from_value(serde_json::json!({
+        "company": "Audit Co",
+        "title": "Senior Frontend Engineer",
+        "summary": "Five years of professional React experience is mandatory. Must have managed an engineering team of at least 6 developers for 2 years.",
+        "location": "Remote",
+        "pay": "30 LPA",
+        "start": "30 days",
+        "required": ["React"],
+        "strict": ["React"],
+        "preferred": [],
+        "questions": ["Have you led a team of six React engineers for at least five years?"]
+    })).unwrap();
+
+    let out = crate::scout::shortlist_for_test(details, vec![c1, c2]);
+    let constraints: Vec<_> = out["constraints"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|v| v.as_str())
+        .collect();
+    assert!(constraints.iter().any(|c| c.contains("5+ years")), "{constraints:?}");
+    assert!(constraints.iter().any(|c| c.contains("Team management")), "{constraints:?}");
+    assert_eq!(out["screened_count"], 2, "{out}");
+    assert_eq!(out["rejected_count"], 1, "{out}");
+    assert!(!out["rejection_reasons"].as_array().unwrap().is_empty(), "{out}");
+}
+
+#[test]
+fn freshness_reason_distinguishes_fresh_active_and_stale_listings() {
+    let mut u = crate::store::User::default();
+    u.tw.skills = vec!["Go".into()];
+    let fmt = time::format_description::parse_borrowed::<2>("[year]-[month]-[day]").unwrap();
+    let today = time::OffsetDateTime::now_utc().date();
+    for (days, expected) in [(0i64, "Fresh listing"), (7, "Active listing"), (90, "Older listing")] {
+        let d = (today - time::Duration::days(days)).format(&fmt).unwrap();
+        let mut row = serde_json::json!({
+            "title": "Go Engineer",
+            "company": "Acme",
+            "description": "Required skills: Go",
+            "updated": d
+        });
+        crate::ranking::score(&u, &mut row);
+        let reasons: Vec<_> = row["fit"]["reasons"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|v| v.as_str())
+            .collect();
+        assert!(reasons.iter().any(|r| r.contains(expected)), "days={days}: {reasons:?}");
+    }
+}

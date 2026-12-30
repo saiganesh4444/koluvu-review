@@ -135,6 +135,46 @@ mod tests {
         assert_eq!(rows[0]["location"], "Bengaluru, India · hybrid");
         assert_eq!(rows[0]["title"], "AI Engineer");
     }
+    #[test]
+    fn decodes_smartrecruiters_jobs_and_details() {
+        let rows = decode(
+            "sr-Swiggy",
+            "Swiggy",
+            json!({
+                "content": [
+                    {
+                        "id": "6000000001676111",
+                        "name": "Engineering Manager",
+                        "releasedDate": "2026-12-20T09:00:00.000Z",
+                        "company": {"identifier": "Swiggy", "name": "Swiggy"},
+                        "location": {"city": "Bengaluru", "country": "in", "fullLocation": "Bengaluru, India", "hybrid": true},
+                        "department": {"label": "Technology"},
+                        "function": {"label": "Engineering"},
+                        "experienceLevel": {"label": "Mid-Senior Level"},
+                        "typeOfEmployment": {"label": "Full-time"}
+                    },
+                    {
+                        "id": "6000000001676222",
+                        "name": "Backend Engineer",
+                        "releasedDate": "2026-12-22T09:00:00.000Z",
+                        "company": {"identifier": "Swiggy", "name": "Swiggy"},
+                        "location": {"city": "Bengaluru", "country": "in", "fullLocation": "Bengaluru, India"},
+                        "jobAd": {
+                            "sections": {
+                                "jobDescription": {"title": "Job Description", "text": "<p>Build distributed Go and Kafka systems for high-scale delivery platforms.</p>"},
+                                "qualifications": {"title": "Qualifications", "text": "<ul><li>4+ years with Go or Rust and PostgreSQL.</li></ul>"}
+                            }
+                        }
+                    }
+                ]
+            }),
+        );
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["url"], "https://jobs.smartrecruiters.com/Swiggy/6000000001676111");
+        assert_eq!(rows[0]["location"], "Bengaluru, India · hybrid");
+        assert!(rows[0]["description"].as_str().unwrap_or("").contains("load the full SmartRecruiters description."));
+        assert!(rows[1]["description"].as_str().unwrap_or("").contains("distributed Go and Kafka"));
+    }
 }
 const BOARDS: &[(&str, &str)] = &[
     // Greenhouse
@@ -214,6 +254,16 @@ const BOARDS: &[(&str, &str)] = &[
     ("ashby-temporal", "Temporal"),
     ("ashby-notion", "Notion"),
     ("ashby-zapier", "Zapier"),
+    // SmartRecruiters
+    ("sr-BoschGroup", "Bosch"),
+    ("sr-Eurofins", "Eurofins"),
+    ("sr-Swiggy", "Swiggy"),
+    ("sr-Sutherland", "Sutherland"),
+    ("sr-NielsenIQ", "NielsenIQ"),
+    ("sr-Experian", "Experian"),
+    ("sr-Freshworks", "Freshworks"),
+    ("sr-Continental", "Continental"),
+    ("sr-WesternDigital", "Western Digital"),
 ];
 pub fn boards() -> Vec<(String, String)> {
     let mut out = BOARDS
@@ -240,9 +290,63 @@ pub fn boards() -> Vec<(String, String)> {
 type Cache = Option<(std::time::Instant, Vec<Value>)>;
 #[cfg(not(target_family = "wasm"))]
 static FEED: Mutex<Cache> = Mutex::const_new(None);
+const SR_PLACEHOLDER: &str = "Select Practise or Prepare application to load the full SmartRecruiters description.";
+
+#[cfg(not(target_family = "wasm"))]
+fn fetch_sr_detail(board: &str, id: &str, company: &str, fallback_loc: &str) -> Option<Value> {
+    let slug = board.strip_prefix("sr-")?;
+    let url = format!("https://api.smartrecruiters.com/v1/companies/{slug}/postings/{id}");
+    let mut r = http(15).get(&url).header("User-Agent", "Koluvu/0.1").call().ok()?;
+    let mut detail = r.body_mut().with_config().limit(10_000_000).read_json::<Value>().ok()?;
+    if detail["location"]["fullLocation"].as_str().unwrap_or("").trim().is_empty()
+        && detail["location"]["city"].as_str().unwrap_or("").trim().is_empty()
+        && !fallback_loc.is_empty()
+    {
+        detail["location"] = json!({"fullLocation": fallback_loc, "country": "in"});
+    }
+    decode(board, company, json!({"content": [detail]})).into_iter().next()
+}
+
 #[cfg(not(target_family = "wasm"))]
 fn board_jobs(board: &str, company: &str) -> Vec<Value> {
     let out = vec![];
+    if let Some(slug) = board.strip_prefix("sr-") {
+        let mut all = vec![];
+        for page in 0..6 {
+            let offset = page * 100;
+            let url = format!(
+                "https://api.smartrecruiters.com/v1/companies/{slug}/postings?country=in&limit=100&offset={offset}"
+            );
+            let Ok(mut r) = http(15).get(&url).header("User-Agent", "Koluvu/0.1").call() else {
+                break;
+            };
+            let Ok(data) = r
+                .body_mut()
+                .with_config()
+                .limit(10_000_000)
+                .read_json::<Value>()
+            else {
+                break;
+            };
+            let total = data["totalFound"].as_u64().unwrap_or(0) as usize;
+            let Some(items) = data["content"].as_array() else {
+                break;
+            };
+            let count = items.len();
+            if count == 0 {
+                break;
+            }
+            all.extend(items.iter().cloned());
+            if count < 100 || all.len() >= total {
+                break;
+            }
+        }
+        return if all.is_empty() {
+            out
+        } else {
+            decode(board, company, json!({ "content": all }))
+        };
+    }
     let url = if let Some(slug) = board.strip_prefix("ashby-") {
         format!("https://api.ashbyhq.com/posting-api/job-board/{slug}")
     } else if let Some(slug) = board.strip_prefix("lever-") {
@@ -267,8 +371,15 @@ pub fn decode(board: &str, company: &str, data: Value) -> Vec<Value> {
     let mut out = vec![];
     let is_a = board.starts_with("ashby-");
     let is_l = board.starts_with("lever-");
+    let is_sr = board.starts_with("sr-");
     let list = if is_l {
         &data
+    } else if is_sr {
+        if data["content"].is_array() {
+            &data["content"]
+        } else {
+            &data["jobs"]
+        }
     } else {
         &data["jobs"]
     };
@@ -276,7 +387,24 @@ pub fn decode(board: &str, company: &str, data: Value) -> Vec<Value> {
         if is_a && item["isListed"] == false {
             continue;
         }
-        let mut loc = if is_a {
+        let mut loc = if is_sr {
+            let full = item["location"]["fullLocation"].as_str().unwrap_or("").trim();
+            let city = item["location"]["city"].as_str().unwrap_or("").trim();
+            let country = item["location"]["country"].as_str().unwrap_or("").trim();
+            let mut l = if !full.is_empty() {
+                full.to_string()
+            } else {
+                city.to_string()
+            };
+            if country.eq_ignore_ascii_case("in") && !indian_location(&l) {
+                if l.is_empty() {
+                    l = "India".to_string();
+                } else {
+                    l.push_str(", India");
+                }
+            }
+            l
+        } else if is_a {
             let primary = item["location"].as_str().unwrap_or("");
             if indian_location(primary) {
                 primary.to_owned()
@@ -301,7 +429,17 @@ pub fn decode(board: &str, company: &str, data: Value) -> Vec<Value> {
         if loc.is_empty() || !indian_location(&loc) {
             continue;
         }
-        if let Some(mode) = item["workplaceType"].as_str().and_then(|s| match s.to_lowercase().as_str() {
+        if is_sr {
+            if item["location"]["remote"].as_bool() == Some(true)
+                && !loc.to_lowercase().contains("remote")
+            {
+                loc.push_str(" · remote");
+            } else if item["location"]["hybrid"].as_bool() == Some(true)
+                && !loc.to_lowercase().contains("hybrid")
+            {
+                loc.push_str(" · hybrid");
+            }
+        } else if let Some(mode) = item["workplaceType"].as_str().and_then(|s| match s.to_lowercase().as_str() {
             "remote" => Some("remote"),
             "hybrid" => Some("hybrid"),
             "onsite" => Some("onsite"),
@@ -309,19 +447,98 @@ pub fn decode(board: &str, company: &str, data: Value) -> Vec<Value> {
         }) {
             loc.push_str(&format!(" · {mode}"))
         }
-        let link = item[if is_a {
-            "jobUrl"
-        } else if is_l {
-            "hostedUrl"
+        let id_str = item["id"]
+            .as_str()
+            .map(str::to_string)
+            .or_else(|| item["id"].as_u64().map(|v| v.to_string()))
+            .unwrap_or_default();
+        let link = if is_sr {
+            let direct = item["postingUrl"]
+                .as_str()
+                .or_else(|| item["applyUrl"].as_str())
+                .unwrap_or("");
+            if direct.starts_with("https://jobs.smartrecruiters.com/") {
+                direct.to_string()
+            } else if !id_str.is_empty() {
+                let ident = item["company"]["identifier"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .or_else(|| board.strip_prefix("sr-"))
+                    .unwrap_or("");
+                format!("https://jobs.smartrecruiters.com/{ident}/{id_str}")
+            } else {
+                String::new()
+            }
         } else {
-            "absolute_url"
-        }]
-        .as_str()
-        .unwrap_or("");
+            item[if is_a {
+                "jobUrl"
+            } else if is_l {
+                "hostedUrl"
+            } else {
+                "absolute_url"
+            }]
+            .as_str()
+            .unwrap_or("")
+            .to_string()
+        };
         if !link.starts_with("https://") {
             continue;
         }
-        let mut body = if is_a {
+        let title_val = &item[if is_l {
+            "text"
+        } else if is_sr {
+            "name"
+        } else {
+            "title"
+        }];
+        let mut body = if is_sr {
+            let sections = &item["jobAd"]["sections"];
+            if sections.is_object() {
+                let mut parts = vec![];
+                for key in [
+                    "companyDescription",
+                    "jobDescription",
+                    "qualifications",
+                    "additionalInformation",
+                ] {
+                    let s = &sections[key];
+                    if let Some(txt) = s["text"].as_str().filter(|v| !v.trim().is_empty()) {
+                        let heading = s["title"].as_str().unwrap_or("");
+                        if heading.is_empty() {
+                            parts.push(txt.to_string());
+                        } else {
+                            parts.push(format!("{heading}\n{txt}"));
+                        }
+                    }
+                }
+                parts.join("\n\n")
+            } else {
+                let role = title_val.as_str().unwrap_or("Open role");
+                let dept = item["department"]["label"].as_str().unwrap_or("");
+                let func = item["function"]["label"].as_str().unwrap_or("");
+                let exp = item["experienceLevel"]["label"].as_str().unwrap_or("");
+                let emp = item["typeOfEmployment"]["label"].as_str().unwrap_or("");
+                let mut meta = vec![];
+                if !dept.is_empty() {
+                    meta.push(format!("Department: {dept}"));
+                }
+                if !func.is_empty() {
+                    meta.push(format!("Function: {func}"));
+                }
+                if !exp.is_empty() {
+                    meta.push(format!("Experience: {exp}"));
+                }
+                if !emp.is_empty() {
+                    meta.push(format!("Employment: {emp}"));
+                }
+                let summary = if meta.is_empty() {
+                    String::new()
+                } else {
+                    format!(" {}.", meta.join(" · "))
+                };
+                format!("{company} — {role} in {loc}.{summary} {SR_PLACEHOLDER}")
+            }
+        } else if is_a {
             item["descriptionPlain"]
                 .as_str()
                 .filter(|s| !s.trim().is_empty())
@@ -354,7 +571,9 @@ pub fn decode(board: &str, company: &str, data: Value) -> Vec<Value> {
         if desc.len() < 35 {
             continue;
         }
-        let updated = if is_a {
+        let updated = if is_sr {
+            item["releasedDate"].as_str().unwrap_or("").to_string()
+        } else if is_a {
             item["publishedAt"].as_str().unwrap_or("").to_string()
         } else if is_l {
             item["createdAt"]
@@ -369,7 +588,7 @@ pub fn decode(board: &str, company: &str, data: Value) -> Vec<Value> {
                 .unwrap_or("")
                 .to_string()
         };
-        let title = &item[if is_l { "text" } else { "title" }];
+        let title = title_val;
         let (must, nice) = crate::matching::requirements(&desc);
         out.push(json!({"id":item["id"],"company":company,"board":board,"title":title,"location":loc,"url":link,"updated":updated,"description":desc,"_req":must,"_nice":nice}));
     }
@@ -475,10 +694,37 @@ pub async fn listing(board: &str, id: &str) -> Option<Value> {
     {
         return None;
     }
-    listings().await.into_iter().find(|j| {
+    let mut job = listings().await.into_iter().find(|j| {
         j["board"] == board
             && (j["id"] == id || j["id"].as_u64().is_some_and(|v| v.to_string() == id))
-    })
+    })?;
+    #[cfg(not(target_family = "wasm"))]
+    if board.starts_with("sr-")
+        && job["description"]
+            .as_str()
+            .is_some_and(|s| s.contains(SR_PLACEHOLDER))
+    {
+        let board_s = board.to_string();
+        let id_s = id.to_string();
+        let comp = job["company"].as_str().unwrap_or("").to_string();
+        let loc = job["location"].as_str().unwrap_or("").to_string();
+        if let Ok(Some(full)) =
+            crate::spawn_blocking(move || fetch_sr_detail(&board_s, &id_s, &comp, &loc)).await
+        {
+            job = full.clone();
+            let mut cache = FEED.lock().await;
+            if let Some((_, rows)) = cache.as_mut() {
+                if let Some(slot) = rows.iter_mut().find(|j| {
+                    j["board"] == board
+                        && (j["id"] == id
+                            || j["id"].as_u64().is_some_and(|v| v.to_string() == id))
+                }) {
+                    *slot = full;
+                }
+            }
+        }
+    }
+    Some(job)
 }
 pub async fn description(
     axum::extract::Path((board, id)): axum::extract::Path<(String, String)>,

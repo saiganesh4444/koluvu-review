@@ -50,11 +50,49 @@ pub fn plain(input: &str) -> String {
     let text = HIDDEN.replace_all(&raw, " ");
     let text = BR.replace_all(&text, "\n");
     let text = MARKUP.replace_all(&text, " ");
-    text.lines()
+    let cleaned = text
+        .lines()
         .map(|s| s.split_whitespace().collect::<Vec<_>>().join(" "))
         .filter(|s| !s.is_empty())
         .collect::<Vec<_>>()
-        .join("\n")
+        .join("\n");
+    if cleaned.chars().filter(|c| !c.is_whitespace()).count() < 120
+        && (raw.contains("<meta") || raw.contains("<title"))
+    {
+        static TITLE: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"(?is)<title\b[^>]*>(.*?)</title>").unwrap());
+        static META_FWD: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r#"(?is)<meta\b[^>]*?\b(?:property|name)=["'](?:og:description|twitter:description|description)["'][^>]*?\bcontent=["']([^"']+)["']"#).unwrap()
+        });
+        static META_REV: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r#"(?is)<meta\b[^>]*?\bcontent=["']([^"']+)["'][^>]*?\b(?:property|name)=["'](?:og:description|twitter:description|description)["']"#).unwrap()
+        });
+        let mut extras: Vec<String> = Vec::new();
+        if let Some(cap) = TITLE.captures(&raw) {
+            let t = MARKUP
+                .replace_all(&cap[1], " ")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            if !t.is_empty() && !cleaned.contains(&t) {
+                extras.push(t);
+            }
+        }
+        for cap in META_FWD.captures_iter(&raw).chain(META_REV.captures_iter(&raw)) {
+            let d = cap[1].split_whitespace().collect::<Vec<_>>().join(" ");
+            if !d.is_empty() && !cleaned.contains(&d) && !extras.iter().any(|e| e == &d) {
+                extras.push(d);
+            }
+        }
+        if !extras.is_empty() {
+            return if cleaned.is_empty() {
+                extras.join("\n")
+            } else {
+                format!("{cleaned}\n{}", extras.join("\n"))
+            };
+        }
+    }
+    cleaned
 }
 #[cfg(not(target_family = "wasm"))]
 fn fetch_page(raw: String, root: Option<&str>) -> Option<(url::Url, String)> {

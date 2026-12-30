@@ -558,7 +558,12 @@ pub fn score(u: &User, row: &mut Value) {
                     _ => 0.,
                 },
             );
-            reasons.push(format!("Employer listing date · {date}"))
+            reasons.push(match age {
+                0..=3 => format!("Fresh listing · posted {date} (within 3 days, boosted)"),
+                4..=14 => format!("Active listing · posted {date} ({age} days ago)"),
+                15..=45 => format!("Employer listing date · {date}"),
+                _ => format!("Older listing · {date} ({age} days ago, ranked lower)"),
+            })
         }
     }
     let mut score = (100. * earned / total.max(1.)).round() as u32;
@@ -582,20 +587,7 @@ pub fn score(u: &User, row: &mut Value) {
     row["fit"] = json!({"score":score,"label":if skip.is_empty(){match score{90.. =>"Excellent",78.. =>"Strong",65.. =>"Good",_=>"Stretch"}}else{"Skipped"},"skipped":skip,"matched":matched,"missing":missing,"preferred":nice,"bonus":bonus,"proof":proof,"evidence":evidence,"signals":signals,"reasons":reasons,"criteria":req.len()});
 }
 
-/// A temporary profile keeps the public matching tools independent of saved accounts.
-pub async fn preview(
-    axum::extract::State(st): axum::extract::State<std::sync::Arc<crate::state::AppState>>,
-    axum::Json(q): axum::Json<Value>,
-) -> axum::response::Response {
-    use axum::{response::IntoResponse, Json};
-    let resume = q["resume"].as_str().unwrap_or_default();
-    let jd = q["job_description"].as_str().unwrap_or_default();
-    if resume.trim().chars().count() < 40 || resume.len() > 90000 || jd.len() > 90000 {
-        return crate::twin::failure("Paste a résumé between 40 and 30,000 characters.");
-    }
-    let Ok(_permit) = st.compute.try_acquire() else {
-        return crate::twin::failure("The matcher is busy. Try again shortly.");
-    };
+fn temp_user_from_resume(resume: &str) -> User {
     let mut u = User::default();
     let d = crate::identity::parse(resume);
     u.tw.headline = d.headline;
@@ -605,24 +597,12 @@ pub async fn preview(
     u.tw.skills = d.skills;
     u.tw.experience = d.experience;
     u.twin.prefs.years = d.years;
-    if jd.trim().is_empty() {
-        let rows = crate::services::listings().await;
-        if rows.is_empty() {
-            return crate::twin::failure("Could not reach employer boards. Try again later.");
-        }
-        return match crate::spawn_blocking(move || crate::services::rank(rows, Some(&u), false))
-            .await
-        {
-            Ok(mut rows) => {
-                let total = rows.len();
-                rows.truncate(12);
-                Json(json!({"total":total,"jobs":rows})).into_response()
-            }
-            Err(_) => crate::twin::failure("Try again shortly."),
-        };
-    }
+    u
+}
+
+pub(crate) fn compute_preview_match(u: &User, resume: &str, jd: &str) -> Value {
     let mut row = json!({"description":jd,"title":jd.lines().next().unwrap_or_default().chars().take(95).collect::<String>()});
-    score(&u, &mut row);
+    score(u, &mut row);
     let ats = crate::ats::analyze(resume, jd);
     let mut signals = vec![];
     let mut total = 0f64;
@@ -637,23 +617,40 @@ pub async fn preview(
     let job = jd.to_lowercase();
     let detail = crate::matching::requirements_detail(jd);
     let req = detail.required;
-    if !req.is_empty() {
-        add(
-            "Hard skills",
-            40.,
-            req.iter().filter(|s| covers(&lower, s)).count() as f64 / req.len() as f64,
-        )
+    let pref = detail.preferred;
+    let mut pref_matched = vec![];
+    let mut pref_missing = vec![];
+    for s in &pref {
+        if covers(&lower, s) {
+            pref_matched.push(s.clone());
+        } else {
+            pref_missing.push(s.clone());
+        }
     }
+    let mut req_pct = 1.0f64;
+    if !req.is_empty() {
+        req_pct = req.iter().filter(|s| covers(&lower, s)).count() as f64 / req.len() as f64;
+        add("Hard skills", 40., req_pct)
+    }
+    let mut kw_pct = 1.0f64;
     if !ats.missing.is_empty() || !ats.matched.is_empty() {
-        add("Keywords", 15., ats.keyword_coverage as f64 / 100.)
+        kw_pct = ats.keyword_coverage as f64 / 100.;
+        add("Keywords", 15., kw_pct)
     }
     let jd_title = jd.lines().next().unwrap_or_default().trim();
+    let mut title_pct = 1.0f64;
     if !jd_title.is_empty() && (!u.tw.target_role.is_empty() || !u.tw.headline.is_empty()) {
-        add("Title", 15., title_score(&u, jd_title))
+        title_pct = title_score(u, jd_title);
+        add("Title", 15., title_pct)
     }
-    if let Some(years) = years_in(jd).filter(|y| *y > 0.) {
-        add("Experience", 15., d.years / years)
+    let req_years = years_in(jd).filter(|y| *y > 0.);
+    let mut exp_pct = 1.0f64;
+    if let Some(years) = req_years {
+        exp_pct = (u.twin.prefs.years / years).clamp(0., 1.);
+        add("Experience", 15., exp_pct)
     }
+    let mut edu_pct = 1.0f64;
+    let mut soft_pct = 1.0f64;
     for (label, words, w) in [
         (
             "Education",
@@ -678,11 +675,14 @@ pub async fn preview(
             .filter(|s| job.contains(**s))
             .collect::<Vec<_>>();
         if !found.is_empty() {
-            add(
-                label,
-                w,
-                found.iter().filter(|s| lower.contains(***s)).count() as f64 / found.len() as f64,
-            )
+            let pct =
+                found.iter().filter(|s| lower.contains(***s)).count() as f64 / found.len() as f64;
+            if label == "Education" {
+                edu_pct = pct;
+            } else {
+                soft_pct = pct;
+            }
+            add(label, w, pct)
         }
     }
     let mut jd_matched: Vec<String> = row["fit"]["matched"]
@@ -691,6 +691,11 @@ pub async fn preview(
         .flatten()
         .filter_map(|v| v.as_str().map(str::to_owned))
         .collect();
+    for k in &pref_matched {
+        if !jd_matched.iter().any(|x| x.eq_ignore_ascii_case(k)) {
+            jd_matched.push(k.clone());
+        }
+    }
     for k in &ats.matched {
         if !jd_matched.iter().any(|x| x.eq_ignore_ascii_case(k)) {
             jd_matched.push(k.clone());
@@ -707,6 +712,88 @@ pub async fn preview(
             jd_missing.push(k.clone());
         }
     }
+    let mut recs: Vec<(u32, String)> = vec![];
+    if let Some(arr) = row["fit"]["missing"].as_array() {
+        let miss: Vec<_> = arr.iter().filter_map(|v| v.as_str()).take(5).collect();
+        if !miss.is_empty() {
+            let gain = ((1.0 - req_pct) * 40.0 * 100.0 / total.max(1.)).round() as u32;
+            recs.push((
+                gain.max(5),
+                format!(
+                    "Add project evidence for missing required skills ({}+% boost): {}",
+                    gain.max(1),
+                    miss.join(", ")
+                ),
+            ));
+        }
+    }
+    if !ats.missing.is_empty() {
+        let gain = ((1.0 - kw_pct) * 15.0 * 100.0 / total.max(1.)).round() as u32;
+        recs.push((
+            gain.max(3),
+            format!(
+                "Mirror exact JD keywords where accurate: {}",
+                ats.missing
+                    .iter()
+                    .take(6)
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        ));
+    }
+    if title_pct < 0.7 && !jd_title.is_empty() {
+        let gain = ((1.0 - title_pct) * 15.0 * 100.0 / total.max(1.)).round() as u32;
+        recs.push((
+            gain.max(2),
+            format!(
+                "Match your headline to the target title “{}”",
+                crate::identity::short(jd_title, 60)
+            ),
+        ));
+    }
+    if let Some(years) = req_years {
+        if exp_pct < 0.99 {
+            let gain = ((1.0 - exp_pct) * 15.0 * 100.0 / total.max(1.)).round() as u32;
+            recs.push((
+                gain.max(2),
+                format!(
+                    "Check date formatting (MMM YYYY – MMM YYYY) so full timelines count toward {years:.0}+ yrs (detected {d_yrs:.1} yrs)",
+                    d_yrs = u.twin.prefs.years
+                ),
+            ));
+        }
+    }
+    if edu_pct < 0.99 {
+        let gain = ((1.0 - edu_pct) * 10.0 * 100.0 / total.max(1.)).round() as u32;
+        recs.push((
+            gain.max(1),
+            "Spell out degree wording (e.g. Bachelor / B.Tech) in Education".into(),
+        ));
+    }
+    if soft_pct < 0.99 {
+        let gain = ((1.0 - soft_pct) * 5.0 * 100.0 / total.max(1.)).round() as u32;
+        recs.push((
+            gain.max(1),
+            "Show concrete examples of collaboration, mentoring, or stakeholder communication".into(),
+        ));
+    }
+    if !pref_missing.is_empty() {
+        recs.push((
+            1,
+            format!(
+                "Optional nice-to-have skills to highlight if you have them: {}",
+                pref_missing
+                    .iter()
+                    .take(5)
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        ));
+    }
+    recs.sort_by_key(|r| std::cmp::Reverse(r.0));
+    let recommendations: Vec<String> = recs.into_iter().take(6).map(|(_, s)| s).collect();
     let final_score = (100. * earned / total.max(1.)).round() as u32;
     let label = match final_score {
         90.. => "Excellent",
@@ -714,17 +801,59 @@ pub async fn preview(
         65.. => "Good",
         _ => "Stretch",
     };
-    Json(json!({
+    json!({
         "score": final_score,
         "label": label,
         "signals": signals,
         "missing": row["fit"]["missing"],
         "matched": row["fit"]["matched"],
+        "preferred_matched": pref_matched,
+        "preferred_missing": pref_missing,
         "excluded": detail.excluded,
         "keywords": ats.missing,
+        "recommendations": recommendations,
         "jd_matched": jd_matched,
         "jd_missing": jd_missing,
         "jd_text": jd
-    }))
-    .into_response()
+    })
+}
+
+#[cfg(test)]
+pub(crate) fn preview_for_test(resume: &str, jd: &str) -> Value {
+    let u = temp_user_from_resume(resume);
+    compute_preview_match(&u, resume, jd)
+}
+
+/// A temporary profile keeps the public matching tools independent of saved accounts.
+pub async fn preview(
+    axum::extract::State(st): axum::extract::State<std::sync::Arc<crate::state::AppState>>,
+    axum::Json(q): axum::Json<Value>,
+) -> axum::response::Response {
+    use axum::{response::IntoResponse, Json};
+    let resume = q["resume"].as_str().unwrap_or_default();
+    let jd = q["job_description"].as_str().unwrap_or_default();
+    if resume.trim().chars().count() < 40 || resume.len() > 90000 || jd.len() > 90000 {
+        return crate::twin::failure("Paste a résumé between 40 and 30,000 characters.");
+    }
+    let Ok(_permit) = st.compute.try_acquire() else {
+        return crate::twin::failure("The matcher is busy. Try again shortly.");
+    };
+    let u = temp_user_from_resume(resume);
+    if jd.trim().is_empty() {
+        let rows = crate::services::listings().await;
+        if rows.is_empty() {
+            return crate::twin::failure("Could not reach employer boards. Try again later.");
+        }
+        return match crate::spawn_blocking(move || crate::services::rank(rows, Some(&u), false))
+            .await
+        {
+            Ok(mut rows) => {
+                let total = rows.len();
+                rows.truncate(12);
+                Json(json!({"total":total,"jobs":rows})).into_response()
+            }
+            Err(_) => crate::twin::failure("Try again shortly."),
+        };
+    }
+    Json(compute_preview_match(&u, resume, jd)).into_response()
 }

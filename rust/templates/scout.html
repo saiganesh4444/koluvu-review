@@ -55,6 +55,7 @@
       <p><strong>Essential</strong> · {{d.required|join(', ')}}</p>
       {% if d.strict %}<p><strong>Non-negotiable</strong> · {{d.strict|join(', ')}}</p>{% endif %}
       {% if d.preferred %}<p><strong>Preferred</strong> · {{d.preferred|join(', ')}}</p>{% endif %}
+      {% if b.constraints %}<p><strong>Mandatory constraints</strong> · {{b.constraints|join(' · ')}}</p>{% endif %}
       {% for q in d.questions %}<p>{{loop.index}}. {{q}}</p>{% endfor %}
       {% if not b.runs %}<details class="tw-fold"><summary>Discover anonymous profiles ({{b.discovery|length}})</summary>
         <p>Up to ten candidates who chose discovery, with at least one matching skill and all non-negotiable skills visible. Screening checks the full evidence separately.</p>
@@ -80,6 +81,9 @@
       {% for report in b.approved %}
         {% include 'partials/report.html' %}
       {% else %}{% if not b.waiting %}<div class="tw-empty">No matches available. Refresh after more candidates opt in, or create a new brief with different requirements.</div>{% endif %}{% endfor %}
+      {% if b.rejected_count %}
+      <p class="tw-muted" style="margin-top:8px">Screened {{b.screened_count}} {{'profile' if b.screened_count == 1 else 'profiles'}} · {{b.rejected_count}} filtered out{% if b.rejection_reasons %} ({{b.rejection_reasons|join('; ')}}){% endif %}. Individual scores stay hidden.</p>
+      {% endif %}
       {% if b.stronger_count %}
       <div class="tw-info">
         <strong>{{ b.stronger_count }} stronger {{ 'match' if b.stronger_count == 1 else 'matches' }} waiting on standby</strong>

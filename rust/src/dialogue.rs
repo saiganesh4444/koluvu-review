@@ -1032,10 +1032,46 @@ pub fn learned_style(u: &User) -> &'static str {
         "formal"
     }
 }
+fn polish_clause(s: &str) -> String {
+    let trimmed = s.trim();
+    for verb in [
+        "Built ",
+        "Designed ",
+        "Created ",
+        "Led ",
+        "Managed ",
+        "Implemented ",
+        "Reduced ",
+        "Improved ",
+        "Shipped ",
+        "Owned ",
+        "Automated ",
+        "Developed ",
+        "Architected ",
+        "Migrated ",
+        "Rebuilt ",
+    ] {
+        if let Some(rest) = trimmed.strip_prefix(verb) {
+            return format!("I {} {rest}", verb.trim().to_lowercase());
+        }
+    }
+    trimmed.to_owned()
+}
+pub(crate) fn first_person_polish(answer: &str) -> String {
+    let trimmed = answer.trim();
+    if let Some((head, tail)) = trimmed.split_once(" — ") {
+        let p = polish_clause(tail);
+        if p != tail.trim() {
+            return format!("{} — {p}", head.trim_end());
+        }
+    }
+    polish_clause(trimmed)
+}
 fn style(u: &User, mut a: Answer) -> Answer {
     if a.missing || a.source == "Sharing settings" {
         return a;
     }
+    a.answer = first_person_polish(&a.answer);
     let inferred = if u.twin.prefs.learn_style {
         learned_style(u)
     } else {

@@ -251,7 +251,7 @@ fn routes() -> Router<Arc<state::AppState>> {
         .route("/api/ats", post(api::api_ats))
         .route(
             "/api/extract",
-            post(api::api_extract).layer(axum::extract::DefaultBodyLimit::max(5_100_000)),
+            post(api::api_extract).layer(axum::extract::DefaultBodyLimit::max(8_500_000)),
         )
         .route("/api/jobs/{id}", get(api::api_job))
         .route("/api/twinny/{slug}/ask", post(api::api_ask))

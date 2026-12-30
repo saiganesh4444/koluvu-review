@@ -367,8 +367,8 @@ if (twin) {
     if (!file) return;
     invalidate();
     if (/\.html?$/i.test(file.name)) {
-      if (file.size > 5 * 1024 * 1024) {
-        $('#tw-analysis').textContent = 'Use a file smaller than 5 MB.';
+      if (file.size > 8 * 1024 * 1024) {
+        $('#tw-analysis').textContent = 'Use a file smaller than 8 MB.';
         return;
       }
       source.value = 'portfolio';

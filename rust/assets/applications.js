@@ -21,6 +21,46 @@ for (const form of document.querySelectorAll('.kv-draft form')) {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
+  const copyBtn = form.querySelector('[data-copy-packet]');
+  if (copyBtn) copyBtn.onclick = async () => {
+    const blocks = [];
+    const roleTitle = form.closest('details, .draft, article, section')?.querySelector('summary, h2, h3')?.textContent?.trim();
+    if (roleTitle) blocks.push(roleTitle);
+    const resumeText = form.elements.resume_text?.value?.trim();
+    if (resumeText) blocks.push('TAILORED RESUME\n' + resumeText);
+    const coverText = form.elements.cover_letter_text?.value?.trim();
+    if (coverText) blocks.push('COVER LETTER\n' + coverText);
+    const empLines = [];
+    for (const field of form.querySelectorAll('[data-answer]')) {
+      const labelEl = field.closest('label');
+      const clone = labelEl?.cloneNode(true);
+      clone?.querySelector('[data-answer]')?.remove();
+      const q = clone?.textContent?.trim();
+      const a = field.value?.trim();
+      if (q && a) empLines.push(q + '\n' + a);
+    }
+    if (empLines.length) blocks.push('EMPLOYER QUESTIONS\n' + empLines.join('\n\n'));
+    const prepLines = [];
+    for (const qEl of form.querySelectorAll('.tw-info strong')) {
+      const q = qEl.textContent?.trim();
+      const a = qEl.nextElementSibling?.textContent?.trim();
+      if (q && a) prepLines.push(q + '\n' + a);
+    }
+    if (prepLines.length) blocks.push('INTERVIEW PREP Q&A\n' + prepLines.join('\n\n'));
+    const packet = blocks.join('\n\n---\n\n');
+    try {
+      await navigator.clipboard.writeText(packet);
+      const prev = copyBtn.textContent;
+      copyBtn.textContent = 'Copied packet ✓';
+      setTimeout(() => { copyBtn.textContent = prev; }, 1800);
+    } catch {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([packet], { type: 'text/plain;charset=utf-8' }));
+      link.download = 'application-packet.txt';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+  };
   form.onsubmit = async (e) => {
     e.preventDefault();
     if (busy || !e.submitter) return;

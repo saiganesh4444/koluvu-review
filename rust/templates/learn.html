@@ -43,7 +43,7 @@
       </div>
       <p>Choose the exact lines to remember. Your original file stays out of recruiter answers.</p>
       <div class="tw-row">
-        <label class="tw-file">Upload PDF, DOCX, text or HTML · up to 5 MB<input type="file" id="tw-file" accept=".pdf,.docx,.txt,.md,.htm,.html"></label>
+        <label class="tw-file">Upload PDF, DOCX, text or HTML · up to 8 MB<input type="file" id="tw-file" accept=".pdf,.docx,.txt,.md,.htm,.html"></label>
         {% if documents %}<label>Or use a saved résumé<select id="tw-doc"><option value="">Choose a résumé</option>{% for r in documents %}<option value="{{loop.index}}">{{r.name}}</option>{% endfor %}</select></label>
         {% for r in documents %}<template id="doc-{{loop.index}}">{{r.text}}</template>{% endfor %}{% endif %}
       </div>

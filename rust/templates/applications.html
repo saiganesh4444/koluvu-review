@@ -24,6 +24,7 @@
 <details class="tw-info"><summary>Practise likely interview questions</summary><p>Only for you. These answers stay out of the application.</p>
 {% for item in d.prep %}<strong>{{ item.q }}</strong><p>{{item.a}}</p>{% endfor %}</details>
 <div class="tw-row"><button type="button" class="k-link" data-export>Download documents</button>
+<button type="button" class="k-link" data-copy-packet>Copy full application packet</button>
 <a class="text-link" target="_blank" rel="noopener noreferrer" href="{{d.url}}">Open employer form ↗</a></div>
 {% if d.status=="applied" %}<p>Recorded in <a class="text-link" href="/dashboard/tracker">your tracker</a>.</p>
 {% else %}

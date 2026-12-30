@@ -273,10 +273,10 @@ pub async fn api_extract(mut multipart: Multipart) -> Response {
     if bytes.is_empty() {
         return jerr(StatusCode::BAD_REQUEST, "That file is empty.");
     }
-    if bytes.len() > 5_000_000 {
+    if bytes.len() > 8_388_608 {
         return jerr(
             StatusCode::BAD_REQUEST,
-            "That file is larger than 5 MB. Try a smaller file.",
+            "That file is larger than 8 MB. Try a smaller file.",
         );
     }
     let lower = file_name.to_lowercase();

@@ -94,7 +94,7 @@ async function handle(req, path) {
   const url = new URL(req.url);
   const type = req.headers.get('content-type') || '';
   const body = write ? new Uint8Array(await req.arrayBuffer()) : new Uint8Array();
-  if (body.byteLength > 5100000) return new Response('File too large', {status:413});
+  if (body.byteLength > 8500000) return new Response('File too large', {status:413});
   let data;
   if (write && type.startsWith('application/json')) {
     try { data = JSON.parse(new TextDecoder().decode(body)); } catch { /* Axum checks malformed requests. */ }
@@ -124,8 +124,14 @@ async function handle(req, path) {
       if (prefs?.jobs && (force || prefs.scan)) await loadJobs(call, boards);
       if (prefs?.url && (force || prefs.refresh)) await portfolio(call, prefs.url, true);
     } else if (path.startsWith('/api/live') || (path === '/api/applications' && data?.action === 'prepare') ||
-        (path === '/api/match-resume' && !data?.job_description)) {
+        path === '/api/practice' || (path === '/api/match-resume' && !data?.job_description)) {
       await loadJobs(call, boards);
+      if (path.startsWith('/api/live/sr-')) {
+        const [, , , board, id] = path.split('/');
+        if (board && id) await hydrateSrJob(call, board, id);
+      } else if (data?.board?.startsWith?.('sr-') && data?.job) {
+        await hydrateSrJob(call, data.board, data.job);
+      }
     }
     call(1,body);
     head = call(2, {method:req.method,path:path+url.search,content_type:type});

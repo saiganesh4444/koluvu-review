@@ -747,13 +747,32 @@ fn shortlist(b: &Brief, db: &Db) -> Value {
         .collect::<Vec<_>>();
     shown.sort_by_key(|r| std::cmp::Reverse(r.score));
     let lowest_active = b.invites.iter().map(|i| i.report.score).min();
+    let mand = extract_mandatory_reqs(&b.details.summary);
+    let mut constraints: Vec<String> = vec![];
+    if let Some(y) = mand.min_years {
+        constraints.push(format!(
+            "{y:.0}+ years {}experience",
+            if mand.require_professional { "professional " } else { "" }
+        ));
+    }
+    if mand.mgmt_required {
+        constraints.push(format!(
+            "Team management{}{}",
+            mand.mgmt_team.map(|n| format!(" of {n:.0}+ developers")).unwrap_or_default(),
+            mand.mgmt_years.map(|y| format!(" ({y:.0}+ yrs)")).unwrap_or_default()
+        ));
+    }
     let mut standby_pool = vec![];
+    let mut screened_count = b.invites.len();
+    let mut rejected_count = 0usize;
+    let mut rejection_reasons: Vec<String> = vec![];
     if b.runs > 0 {
         for u in db.users.values().filter(|u| {
             eligible(b.owner, &b.sender, &b.details, u)
                 && !b.declined.contains(&u.id)
                 && !b.invites.iter().any(|i| i.candidate == u.id)
         }) {
+            screened_count += 1;
             let report = screen(&b.details, u);
             if qualifies(&report, &b.details) {
                 let beats = lowest_active.is_some_and(|min_s| report.score > min_s);
@@ -777,6 +796,16 @@ fn shortlist(b: &Brief, db: &Db) -> Value {
                         "anonymous": u.twin.prefs.anonymous
                     }),
                 ));
+            } else {
+                rejected_count += 1;
+                let tag = if report.strict_gap {
+                    "mandatory experience or non-negotiable criteria not substantiated"
+                } else {
+                    "insufficient evidence across essential skills"
+                };
+                if !rejection_reasons.iter().any(|r| r == tag) {
+                    rejection_reasons.push(tag.to_string());
+                }
             }
         }
         standby_pool.sort_by_key(|(s, id, _)| (*s, *id));
@@ -794,6 +823,10 @@ fn shortlist(b: &Brief, db: &Db) -> Value {
     json!({
         "discovery": discovery,
         "previews": previews,
+        "constraints": constraints,
+        "screened_count": screened_count,
+        "rejected_count": rejected_count,
+        "rejection_reasons": rejection_reasons,
         "standby": standby,
         "standby_count": standby_count,
         "stronger_count": stronger_count,
@@ -960,4 +993,25 @@ pub async fn action(
 pub(crate) fn check_candidate_for_test(d: &Details, u: &User) -> (u32, bool) {
     let r = screen(d, u);
     (r.score, r.strict_gap)
+}
+
+#[cfg(test)]
+pub(crate) fn shortlist_for_test(d: Details, candidates: Vec<User>) -> Value {
+    let mut db = Db::seed();
+    db.users.clear();
+    db.briefs.clear();
+    for u in candidates {
+        db.users.insert(u.id, u);
+    }
+    let mut b = Brief {
+        id: "test-brief".into(),
+        owner: 999,
+        sender: "employer@audit.test".into(),
+        details: d,
+        runs: 1,
+        invites: vec![],
+        declined: vec![],
+    };
+    run(&mut b, &mut db.users);
+    shortlist(&b, &db)
 }

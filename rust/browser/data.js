@@ -63,7 +63,7 @@ async function portfolio(call, raw, crawl) {
 let loadedUntil = 0, loadedJobs = [];
 async function loadJobs(call, boards) {
   if (loadedUntil > Date.now()) return loadedJobs;
-  const cache = await record('boards-v2');
+  const cache = await record('boards-v3');
   if (cache && cache.until > Date.now()) {
     call(6, cache.rows);
     loadedUntil = cache.until;
@@ -78,6 +78,27 @@ async function loadJobs(call, boards) {
       const [key, name] = queue.shift();
       const ashby = key.startsWith('ashby-');
       const lever = key.startsWith('lever-');
+      const sr = key.startsWith('sr-');
+      if (sr) {
+        const slug = key.slice(3);
+        const collected = [];
+        for (let offset = 0; offset < 600 && Date.now() < deadline; offset += 100) {
+          const text = await download(
+            `https://api.smartrecruiters.com/v1/companies/${slug}/postings?country=in&limit=100&offset=${offset}`,
+            10000000,
+            Math.min(deadline - Date.now(), 9000)
+          );
+          if (!text) break;
+          let page;
+          try { page = JSON.parse(text); } catch { break; }
+          const items = page?.content;
+          if (!Array.isArray(items) || !items.length) break;
+          collected.push(...items);
+          if (items.length < 100 || collected.length >= (page.totalFound || 0)) break;
+        }
+        if (collected.length) rows.push(...call(5, [key, name, { content: collected }]));
+        continue;
+      }
       const url = ashby ? 'https://api.ashbyhq.com/posting-api/job-board/' + key.slice(6)
         : lever ? 'https://api.lever.co/v0/postings/' + key.slice(6) + '?mode=json'
         : 'https://boards-api.greenhouse.io/v1/boards/' + key + '/jobs?content=true';
@@ -110,9 +131,36 @@ async function loadJobs(call, boards) {
   loadedUntil = Date.now() + (jobs.length ? 600000 : 30000);
   call(6, jobs);
   if (jobs.length) {
-    try { await record('boards-v2', {until:loadedUntil, rows:jobs}); }
+    try { await record('boards-v3', {until:loadedUntil, rows:jobs}); }
     catch { /* a full cache must not prevent live matches */ }
   }
   loadedJobs=jobs;
   return jobs;
+}
+
+async function hydrateSrJob(call, board, id) {
+  if (!board?.startsWith('sr-') || !id) return;
+  const idx = loadedJobs.findIndex(j => j.board === board && String(j.id) === String(id));
+  if (idx < 0) return;
+  const cur = loadedJobs[idx];
+  if (!String(cur.description || '').includes('load the full SmartRecruiters description.')) return;
+  const text = await download(
+    `https://api.smartrecruiters.com/v1/companies/${board.slice(3)}/postings/${encodeURIComponent(String(id))}`,
+    5000000,
+    9000
+  );
+  if (!text) return;
+  let detail;
+  try { detail = JSON.parse(text); } catch { return; }
+  if (!detail?.jobAd?.sections) return;
+  if (!detail.location?.fullLocation && cur.location) {
+    detail.location = { ...(detail.location || {}), fullLocation: cur.location };
+  }
+  const [hydrated] = call(5, [board, cur.company, { content: [detail] }]);
+  if (!hydrated?.description) return;
+  loadedJobs[idx] = { ...cur, ...hydrated };
+  call(6, loadedJobs);
+  if (loadedUntil > Date.now()) {
+    try { await record('boards-v3', { until: loadedUntil, rows: loadedJobs }); } catch {}
+  }
 }

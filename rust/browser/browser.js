@@ -75,7 +75,7 @@
   },true);
 
   async function readPdf(file) {
-    if (file.size > 5000000) throw Error('Choose a file smaller than 5 MB.');
+    if (file.size > 8000000) throw Error('Choose a file smaller than 8 MB.');
     const pdf = await import(child('assets/pdf/pdf.mjs'));
     pdf.GlobalWorkerOptions.workerSrc = child('assets/pdf/pdf.worker.mjs');
     const loader = pdf.getDocument({data: await file.arrayBuffer(), isEvalSupported:false,
@@ -101,7 +101,7 @@
         data.set('file',new File([await readPdf(file)], 'resume.txt', {type:'text/plain'}));
         return send(url,{...options,body:data});
       } catch {
-        return Response.json({error:'Use a readable PDF under 5 MB, or paste the résumé text.'},{status:400});
+        return Response.json({error:'Use a readable PDF under 8 MB, or paste the résumé text.'},{status:400});
       }
     }
     return send(url,options);
